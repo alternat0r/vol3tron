@@ -364,6 +364,14 @@ void CVol3tronDlg::LayoutControls()
 	int statusTop = actualTabBottom + m_statusOffsetY;
 	pStatus->SetWindowPos(NULL, rc.left, statusTop,
 		AtLeast(60, client.right - margin - rc.left), m_statusHeight, SWP_NOZORDER);
+
+	// Repositioning this many siblings in one pass can leave stale pixels
+	// where a shrunk/moved control used to be, since each SetWindowPos only
+	// repaints its own control - the background it vacated isn't anyone's
+	// responsibility to erase. Force a full repaint so what's on screen
+	// always matches the geometry just computed above.
+	Invalidate();
+	UpdateWindow();
 }
 
 void CVol3tronDlg::UpdateRunButtonsState(bool running)
