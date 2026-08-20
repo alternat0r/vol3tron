@@ -85,6 +85,18 @@ private:
 	DWORD m_runStartTick;
 	CRect m_tabDisplayRect;
 
+	// Layout offsets below the tab control, captured once from the dialog's
+	// as-designed .rc positions (see CaptureLayoutMetrics) and reapplied on
+	// every resize, so LayoutControls doesn't depend on guessed pixel
+	// constants that silently drift out of sync whenever the .rc changes.
+	int m_bottomReserve = 0;
+	int m_historyLabelOffsetY = 0;
+	int m_closeTabOffsetY = 0;
+	int m_historyListOffsetY = 0;
+	int m_historyListHeight = 0;
+	int m_statusOffsetY = 0;
+	int m_statusHeight = 0;
+
 	// Info about the run currently in flight, so OnRunComplete knows what it was for.
 	CString m_pendingImagePath;
 	CString m_pendingPlugin;
@@ -92,6 +104,7 @@ private:
 
 	std::vector<std::unique_ptr<ResultTab>> m_tabs;
 
+	void CaptureLayoutMetrics();
 	void LayoutControls();
 	void PopulatePluginCombo();
 	PluginCatalog::TargetOS GetSelectedPlatform() const;

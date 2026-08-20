@@ -157,6 +157,8 @@ BOOL CVol3tronDlg::OnInitDialog()
 	m_tabResults.GetClientRect(&m_tabDisplayRect);
 	m_tabResults.AdjustRect(FALSE, &m_tabDisplayRect);
 
+	CaptureLayoutMetrics();
+
 	UpdateRunButtonsState(false);
 	SetStatusText(_T("Ready. Choose a memory image and a plugin, then click Run."));
 
@@ -245,6 +247,37 @@ void CVol3tronDlg::OnSize(UINT nType, int cx, int cy)
 	LayoutControls();
 }
 
+void CVol3tronDlg::CaptureLayoutMetrics()
+{
+	CRect client;
+	GetClientRect(&client);
+
+	CRect tabRc;
+	m_tabResults.GetWindowRect(&tabRc);
+	ScreenToClient(&tabRc);
+
+	m_bottomReserve = client.bottom - tabRc.bottom;
+
+	CRect rc;
+	GetDlgItem(IDC_STATIC_HISTORY_LABEL)->GetWindowRect(&rc);
+	ScreenToClient(&rc);
+	m_historyLabelOffsetY = rc.top - tabRc.bottom;
+
+	GetDlgItem(IDC_BTN_CLOSETAB)->GetWindowRect(&rc);
+	ScreenToClient(&rc);
+	m_closeTabOffsetY = rc.top - tabRc.bottom;
+
+	GetDlgItem(IDC_LIST_HISTORY)->GetWindowRect(&rc);
+	ScreenToClient(&rc);
+	m_historyListOffsetY = rc.top - tabRc.bottom;
+	m_historyListHeight = rc.Height();
+
+	GetDlgItem(IDC_STATIC_STATUS)->GetWindowRect(&rc);
+	ScreenToClient(&rc);
+	m_statusOffsetY = rc.top - tabRc.bottom;
+	m_statusHeight = rc.Height();
+}
+
 void CVol3tronDlg::LayoutControls()
 {
 	CRect client;
@@ -298,8 +331,7 @@ void CVol3tronDlg::LayoutControls()
 	CRect tabRc;
 	m_tabResults.GetWindowRect(&tabRc);
 	ScreenToClient(&tabRc);
-	const int bottomReserve = 100;
-	int newTabBottom = client.bottom - bottomReserve;
+	int newTabBottom = client.bottom - m_bottomReserve;
 	int newTabHeight = AtLeast(60, newTabBottom - tabRc.top);
 	int newTabWidth = AtLeast(60, client.right - margin - tabRc.left);
 	m_tabResults.SetWindowPos(NULL, 0, 0, newTabWidth, newTabHeight, SWP_NOMOVE | SWP_NOZORDER);
@@ -309,26 +341,29 @@ void CVol3tronDlg::LayoutControls()
 	for (auto& tab : m_tabs)
 		tab->pList->MoveWindow(&m_tabDisplayRect);
 
-	int historyTop = tabRc.top + newTabHeight + 6;
+	// tabRc.top + newTabHeight rather than newTabBottom, so this still lines
+	// up correctly in the (rare) case AtLeast() clamped the tab height.
+	int actualTabBottom = tabRc.top + newTabHeight;
 
-	pHistoryLabel->SetWindowPos(NULL, 0, historyTop, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+	pHistoryLabel->SetWindowPos(NULL, 0, actualTabBottom + m_historyLabelOffsetY, 0, 0,
+		SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
 
 	pCloseTab->GetWindowRect(&rc);
 	ScreenToClient(&rc);
-	pCloseTab->SetWindowPos(NULL, client.right - margin - rc.Width(), historyTop - 2, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
+	pCloseTab->SetWindowPos(NULL, client.right - margin - rc.Width(), actualTabBottom + m_closeTabOffsetY, 0, 0,
+		SWP_NOSIZE | SWP_NOZORDER);
 
 	pHistoryList->GetWindowRect(&rc);
 	ScreenToClient(&rc);
-	int historyListTop = historyTop + 12;
-	int historyListH = 54;
+	int historyListTop = actualTabBottom + m_historyListOffsetY;
 	pHistoryList->SetWindowPos(NULL, rc.left, historyListTop,
-		AtLeast(60, client.right - margin - rc.left), historyListH, SWP_NOZORDER);
+		AtLeast(60, client.right - margin - rc.left), m_historyListHeight, SWP_NOZORDER);
 
 	pStatus->GetWindowRect(&rc);
 	ScreenToClient(&rc);
-	int statusTop = historyListTop + historyListH + 8;
+	int statusTop = actualTabBottom + m_statusOffsetY;
 	pStatus->SetWindowPos(NULL, rc.left, statusTop,
-		AtLeast(60, client.right - margin - rc.left), rc.Height(), SWP_NOZORDER);
+		AtLeast(60, client.right - margin - rc.left), m_statusHeight, SWP_NOZORDER);
 }
 
 void CVol3tronDlg::UpdateRunButtonsState(bool running)
