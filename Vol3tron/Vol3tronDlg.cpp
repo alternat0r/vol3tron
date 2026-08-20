@@ -232,8 +232,8 @@ void CVol3tronDlg::OnDestroy()
 
 void CVol3tronDlg::OnGetMinMaxInfo(MINMAXINFO* lpMMI)
 {
-	lpMMI->ptMinTrackSize.x = 620;
-	lpMMI->ptMinTrackSize.y = 449;
+	lpMMI->ptMinTrackSize.x = 800;
+	lpMMI->ptMinTrackSize.y = 600;
 	CDialogEx::OnGetMinMaxInfo(lpMMI);
 }
 
