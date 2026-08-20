@@ -1,0 +1,885 @@
+#include "pch.h"
+#include <atlconv.h>
+#include <algorithm>
+#include "Vol3tron.h"
+#include "Vol3tronDlg.h"
+#include "ProcessRunner.h"
+#include "PluginCatalog.h"
+
+#ifdef _DEBUG
+#define new DEBUG_NEW
+#endif
+
+namespace
+{
+	CString GetFileNameOnly(const CString& path)
+	{
+		int pos = path.ReverseFind(_T('\\'));
+		if (pos < 0)
+			pos = path.ReverseFind(_T('/'));
+		return (pos >= 0) ? path.Mid(pos + 1) : path;
+	}
+
+	// A plain (non-template) helper avoids the ambiguous overload resolution
+	// std::max<T> runs into here, since CRect members are LONG rather than int.
+	int AtLeast(int minVal, int val)
+	{
+		return val < minVal ? minVal : val;
+	}
+
+	bool TryParseNumber(const CString& s, double& out)
+	{
+		CString t = s;
+		t.Trim();
+		if (t.IsEmpty())
+			return false;
+
+		LPCTSTR start = t;
+		TCHAR* end = nullptr;
+		double v = _tcstod(start, &end);
+		if (end == start)
+			return false;
+		while (*end == _T(' '))
+			++end;
+		if (*end != 0)
+			return false;
+
+		out = v;
+		return true;
+	}
+
+	void WriteCsvToFile(const CString& path, const std::vector<CString>& headers,
+		const std::vector<CsvUtil::CsvRow>& rows)
+	{
+		CString csvText = CsvUtil::WriteDocument(headers, rows);
+
+		// CFile::Open throws a CFileException on failure when no CFileException*
+		// output parameter is supplied, so no separate failure check is needed here.
+		CFile file(path, CFile::modeCreate | CFile::modeWrite | CFile::typeBinary);
+
+		static const BYTE bom[3] = { 0xEF, 0xBB, 0xBF };
+		file.Write(bom, 3);
+
+		CStringA utf8(CT2A(csvText, CP_UTF8));
+		file.Write((LPCSTR)utf8, utf8.GetLength());
+		file.Close();
+	}
+}
+
+// A plain about box: static text only, so the default CDialogEx handling
+// (OK button, no custom data exchange) is sufficient.
+class CAboutDlg : public CDialogEx
+{
+public:
+	CAboutDlg() : CDialogEx(IDD_ABOUTBOX) {}
+	enum { IDD = IDD_ABOUTBOX };
+};
+
+CVol3tronDlg::CVol3tronDlg(CWnd* pParent /*=nullptr*/)
+	: CDialogEx(IDD_VOL3TRON_DIALOG, pParent)
+	, m_hIcon(NULL)
+	, m_nextRunId(1)
+	, m_nextListCtrlId(2000)
+	, m_activeRunId(0)
+	, m_contextTabIndex(-1)
+	, m_runStartTick(0)
+{
+}
+
+void CVol3tronDlg::DoDataExchange(CDataExchange* pDX)
+{
+	CDialogEx::DoDataExchange(pDX);
+	DDX_Control(pDX, IDC_COMBO_PLUGIN, m_comboPlugin);
+	DDX_Control(pDX, IDC_TAB_RESULTS, m_tabResults);
+	DDX_Control(pDX, IDC_LIST_HISTORY, m_listHistory);
+}
+
+BEGIN_MESSAGE_MAP(CVol3tronDlg, CDialogEx)
+	ON_WM_PAINT()
+	ON_WM_QUERYDRAGICON()
+	ON_WM_DESTROY()
+	ON_WM_SIZE()
+	ON_WM_GETMINMAXINFO()
+	ON_BN_CLICKED(IDC_BTN_BROWSE, &CVol3tronDlg::OnBnClickedBtnBrowse)
+	ON_BN_CLICKED(IDC_BTN_RUN, &CVol3tronDlg::OnBnClickedBtnRun)
+	ON_BN_CLICKED(IDC_BTN_CANCEL, &CVol3tronDlg::OnBnClickedBtnCancel)
+	ON_BN_CLICKED(IDC_BTN_SETTINGS, &CVol3tronDlg::OnBnClickedBtnSettings)
+	ON_BN_CLICKED(IDC_BTN_CLOSETAB, &CVol3tronDlg::OnBnClickedBtnClosetab)
+	ON_EN_CHANGE(IDC_EDIT_FILTER, &CVol3tronDlg::OnEnChangeEditFilter)
+	ON_NOTIFY(TCN_SELCHANGE, IDC_TAB_RESULTS, &CVol3tronDlg::OnTcnSelchangeTabResults)
+	ON_NOTIFY(NM_RCLICK, IDC_TAB_RESULTS, &CVol3tronDlg::OnNMRclickTabResults)
+	ON_NOTIFY(NM_DBLCLK, IDC_LIST_HISTORY, &CVol3tronDlg::OnNMDblclkListHistory)
+	ON_NOTIFY_RANGE(LVN_COLUMNCLICK, 2000, 9000, &CVol3tronDlg::OnLvnColumnclickAnyList)
+	ON_COMMAND(ID_FILE_OPENIMAGE, &CVol3tronDlg::OnFileOpenimage)
+	ON_COMMAND(ID_FILE_EXPORTCSV, &CVol3tronDlg::OnFileExportcsv)
+	ON_COMMAND(ID_FILE_EXPORTALL, &CVol3tronDlg::OnFileExportall)
+	ON_COMMAND(ID_RUN_RUNPLUGIN, &CVol3tronDlg::OnRunRunplugin)
+	ON_COMMAND(ID_RUN_CANCEL, &CVol3tronDlg::OnRunCancel)
+	ON_COMMAND(ID_VIEW_CLEARHISTORY, &CVol3tronDlg::OnViewClearhistory)
+	ON_COMMAND(ID_SETTINGS_OPEN, &CVol3tronDlg::OnSettingsOpen)
+	ON_COMMAND(ID_APP_ABOUT, &CVol3tronDlg::OnAppAbout)
+	ON_COMMAND(ID_APP_EXIT, &CVol3tronDlg::OnAppExit)
+	ON_COMMAND(ID_TAB_CLOSE, &CVol3tronDlg::OnTabClose)
+	ON_MESSAGE(CProcessRunner::WM_RUN_COMPLETE, &CVol3tronDlg::OnRunComplete)
+END_MESSAGE_MAP()
+
+BOOL CVol3tronDlg::OnInitDialog()
+{
+	CDialogEx::OnInitDialog();
+
+	m_hIcon = AfxGetApp()->LoadStandardIcon(IDI_APPLICATION);
+	SetIcon(m_hIcon, TRUE);
+	SetIcon(m_hIcon, FALSE);
+
+	m_appSettings.Load();
+	PopulatePluginCombo();
+
+	m_listHistory.SetExtendedStyle(LVS_EX_FULLROWSELECT | LVS_EX_GRIDLINES);
+	m_listHistory.InsertColumn(0, _T("Time"), LVCFMT_LEFT, 70);
+	m_listHistory.InsertColumn(1, _T("Image"), LVCFMT_LEFT, 130);
+	m_listHistory.InsertColumn(2, _T("Plugin"), LVCFMT_LEFT, 170);
+	m_listHistory.InsertColumn(3, _T("Args"), LVCFMT_LEFT, 90);
+	m_listHistory.InsertColumn(4, _T("Duration"), LVCFMT_LEFT, 60);
+	m_listHistory.InsertColumn(5, _T("Status"), LVCFMT_LEFT, 70);
+
+	m_tabResults.GetClientRect(&m_tabDisplayRect);
+	m_tabResults.AdjustRect(FALSE, &m_tabDisplayRect);
+
+	UpdateRunButtonsState(false);
+	SetStatusText(_T("Ready. Choose a memory image and a plugin, then click Run."));
+
+	return TRUE;
+}
+
+void CVol3tronDlg::PopulatePluginCombo()
+{
+	for (const CString& plugin : PluginCatalog::GetPlugins())
+		m_comboPlugin.AddString(plugin);
+}
+
+void CVol3tronDlg::OnPaint()
+{
+	if (IsIconic())
+	{
+		CPaintDC dc(this);
+		SendMessage(WM_ICONERASEBKGND, reinterpret_cast<WPARAM>(dc.GetSafeHdc()), 0);
+
+		int cxIcon = GetSystemMetrics(SM_CXICON);
+		int cyIcon = GetSystemMetrics(SM_CYICON);
+		CRect rect;
+		GetClientRect(&rect);
+		int x = (rect.Width() - cxIcon + 1) / 2;
+		int y = (rect.Height() - cyIcon + 1) / 2;
+		dc.DrawIcon(x, y, m_hIcon);
+	}
+	else
+	{
+		CDialogEx::OnPaint();
+	}
+}
+
+HCURSOR CVol3tronDlg::OnQueryDragIcon()
+{
+	return static_cast<HCURSOR>(m_hIcon);
+}
+
+void CVol3tronDlg::OnDestroy()
+{
+	if (m_activeRunId != 0)
+		CProcessRunner::Cancel(m_activeRunId);
+
+	for (auto& tab : m_tabs)
+	{
+		tab->pList->DestroyWindow();
+		delete tab->pList;
+	}
+	m_tabs.clear();
+
+	CDialogEx::OnDestroy();
+}
+
+void CVol3tronDlg::OnGetMinMaxInfo(MINMAXINFO* lpMMI)
+{
+	lpMMI->ptMinTrackSize.x = 620;
+	lpMMI->ptMinTrackSize.y = 430;
+	CDialogEx::OnGetMinMaxInfo(lpMMI);
+}
+
+void CVol3tronDlg::OnSize(UINT nType, int cx, int cy)
+{
+	CDialogEx::OnSize(nType, cx, cy);
+	if (nType == SIZE_MINIMIZED)
+		return;
+	if (!::IsWindow(m_tabResults.GetSafeHwnd()))
+		return;
+	LayoutControls();
+}
+
+void CVol3tronDlg::LayoutControls()
+{
+	CRect client;
+	GetClientRect(&client);
+	const int margin = 7;
+
+	CWnd* pBrowse = GetDlgItem(IDC_BTN_BROWSE);
+	CWnd* pImageEdit = GetDlgItem(IDC_EDIT_IMAGE);
+	CWnd* pRun = GetDlgItem(IDC_BTN_RUN);
+	CWnd* pCancel = GetDlgItem(IDC_BTN_CANCEL);
+	CWnd* pSettings = GetDlgItem(IDC_BTN_SETTINGS);
+	CWnd* pArgsEdit = GetDlgItem(IDC_EDIT_ARGS);
+	CWnd* pCloseTab = GetDlgItem(IDC_BTN_CLOSETAB);
+	CWnd* pHistoryLabel = GetDlgItem(IDC_STATIC_HISTORY_LABEL);
+	CWnd* pHistoryList = GetDlgItem(IDC_LIST_HISTORY);
+	CWnd* pStatus = GetDlgItem(IDC_STATIC_STATUS);
+
+	if (pBrowse == nullptr)
+		return;
+
+	CRect rc;
+
+	pBrowse->GetWindowRect(&rc);
+	ScreenToClient(&rc);
+	int browseX = client.right - margin - rc.Width();
+	pBrowse->SetWindowPos(NULL, browseX, rc.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
+
+	pImageEdit->GetWindowRect(&rc);
+	ScreenToClient(&rc);
+	pImageEdit->SetWindowPos(NULL, 0, 0, AtLeast(20, browseX - 6 - rc.left), rc.Height(), SWP_NOMOVE | SWP_NOZORDER);
+
+	pSettings->GetWindowRect(&rc);
+	ScreenToClient(&rc);
+	int settingsX = client.right - margin - rc.Width();
+	pSettings->SetWindowPos(NULL, settingsX, rc.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
+
+	pCancel->GetWindowRect(&rc);
+	ScreenToClient(&rc);
+	int cancelX = settingsX - 6 - rc.Width();
+	pCancel->SetWindowPos(NULL, cancelX, rc.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
+
+	pRun->GetWindowRect(&rc);
+	ScreenToClient(&rc);
+	int runX = cancelX - 6 - rc.Width();
+	pRun->SetWindowPos(NULL, runX, rc.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
+
+	pArgsEdit->GetWindowRect(&rc);
+	ScreenToClient(&rc);
+	pArgsEdit->SetWindowPos(NULL, 0, 0, AtLeast(20, runX - 6 - rc.left), rc.Height(), SWP_NOMOVE | SWP_NOZORDER);
+
+	CRect tabRc;
+	m_tabResults.GetWindowRect(&tabRc);
+	ScreenToClient(&tabRc);
+	const int bottomReserve = 100;
+	int newTabBottom = client.bottom - bottomReserve;
+	int newTabHeight = AtLeast(60, newTabBottom - tabRc.top);
+	int newTabWidth = AtLeast(60, client.right - margin - tabRc.left);
+	m_tabResults.SetWindowPos(NULL, 0, 0, newTabWidth, newTabHeight, SWP_NOMOVE | SWP_NOZORDER);
+
+	m_tabResults.GetClientRect(&m_tabDisplayRect);
+	m_tabResults.AdjustRect(FALSE, &m_tabDisplayRect);
+	for (auto& tab : m_tabs)
+		tab->pList->MoveWindow(&m_tabDisplayRect);
+
+	int historyTop = tabRc.top + newTabHeight + 6;
+
+	pHistoryLabel->SetWindowPos(NULL, 0, historyTop, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+
+	pCloseTab->GetWindowRect(&rc);
+	ScreenToClient(&rc);
+	pCloseTab->SetWindowPos(NULL, client.right - margin - rc.Width(), historyTop - 2, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
+
+	pHistoryList->GetWindowRect(&rc);
+	ScreenToClient(&rc);
+	int historyListTop = historyTop + 12;
+	int historyListH = 54;
+	pHistoryList->SetWindowPos(NULL, rc.left, historyListTop,
+		AtLeast(60, client.right - margin - rc.left), historyListH, SWP_NOZORDER);
+
+	pStatus->GetWindowRect(&rc);
+	ScreenToClient(&rc);
+	int statusTop = historyListTop + historyListH + 8;
+	pStatus->SetWindowPos(NULL, rc.left, statusTop,
+		AtLeast(60, client.right - margin - rc.left), rc.Height(), SWP_NOZORDER);
+}
+
+void CVol3tronDlg::UpdateRunButtonsState(bool running)
+{
+	GetDlgItem(IDC_BTN_RUN)->EnableWindow(!running);
+	GetDlgItem(IDC_BTN_CANCEL)->EnableWindow(running);
+}
+
+void CVol3tronDlg::SetStatusText(const CString& text)
+{
+	SetDlgItemText(IDC_STATIC_STATUS, text);
+}
+
+void CVol3tronDlg::BrowseForImage()
+{
+	CFileDialog dlg(TRUE, NULL, NULL, OFN_FILEMUSTEXIST | OFN_HIDEREADONLY,
+		_T("Memory Images (*.raw;*.mem;*.dmp;*.vmem;*.img;*.bin;*.lime)|")
+		_T("*.raw;*.mem;*.dmp;*.vmem;*.img;*.bin;*.lime|All Files (*.*)|*.*||"), this);
+	if (dlg.DoModal() == IDOK)
+	{
+		m_imagePath = dlg.GetPathName();
+		SetDlgItemText(IDC_EDIT_IMAGE, m_imagePath);
+	}
+}
+
+void CVol3tronDlg::OnBnClickedBtnBrowse() { BrowseForImage(); }
+void CVol3tronDlg::OnFileOpenimage() { BrowseForImage(); }
+
+CString CVol3tronDlg::BuildCommandLine(const CString& plugin, const CString& extraArgs) const
+{
+	CString cmd;
+	if (m_appSettings.useVolExecutable)
+	{
+		cmd.Format(_T("\"%s\""), (LPCTSTR)m_appSettings.volExePath);
+	}
+	else
+	{
+		cmd.Format(_T("\"%s\" \"%s\""), (LPCTSTR)m_appSettings.scriptPythonPath,
+			(LPCTSTR)m_appSettings.volScriptPath);
+	}
+
+	if (!m_appSettings.symbolPath.IsEmpty())
+	{
+		CString piece;
+		piece.Format(_T(" -s \"%s\""), (LPCTSTR)m_appSettings.symbolPath);
+		cmd += piece;
+	}
+
+	CString imgPiece;
+	imgPiece.Format(_T(" -f \"%s\" -r csv"), (LPCTSTR)m_imagePath);
+	cmd += imgPiece;
+
+	CString extraGlobal = m_appSettings.extraGlobalArgs;
+	extraGlobal.Trim();
+	if (!extraGlobal.IsEmpty())
+	{
+		cmd += _T(" ");
+		cmd += extraGlobal;
+	}
+
+	cmd += _T(" ");
+	cmd += plugin;
+
+	CString trimmedExtra = extraArgs;
+	trimmedExtra.Trim();
+	if (!trimmedExtra.IsEmpty())
+	{
+		cmd += _T(" ");
+		cmd += trimmedExtra;
+	}
+
+	return cmd;
+}
+
+void CVol3tronDlg::OnBnClickedBtnRun() { OnRunRunplugin(); }
+
+void CVol3tronDlg::OnRunRunplugin()
+{
+	if (m_activeRunId != 0)
+	{
+		AfxMessageBox(_T("A plugin is already running. Cancel it first."));
+		return;
+	}
+
+	if (m_imagePath.IsEmpty())
+	{
+		AfxMessageBox(_T("Choose a memory image first."));
+		return;
+	}
+
+	CString plugin;
+	m_comboPlugin.GetWindowText(plugin);
+	plugin.Trim();
+	if (plugin.IsEmpty())
+	{
+		AfxMessageBox(_T("Choose or type a plugin name (e.g. windows.pslist.PsList)."));
+		return;
+	}
+
+	CString extraArgs;
+	GetDlgItemText(IDC_EDIT_ARGS, extraArgs);
+	extraArgs.Trim();
+
+	CString cmd = BuildCommandLine(plugin, extraArgs);
+
+	int runId = m_nextRunId++;
+	m_activeRunId = runId;
+	m_runStartTick = GetTickCount();
+	m_pendingImagePath = m_imagePath;
+	m_pendingPlugin = plugin;
+	m_pendingArgs = extraArgs;
+
+	UpdateRunButtonsState(true);
+	SetStatusText(_T("Running: ") + cmd);
+
+	CProcessRunner::Run(this, runId, cmd);
+}
+
+void CVol3tronDlg::OnBnClickedBtnCancel() { OnRunCancel(); }
+
+void CVol3tronDlg::OnRunCancel()
+{
+	if (m_activeRunId != 0)
+	{
+		CProcessRunner::Cancel(m_activeRunId);
+		SetStatusText(_T("Cancelling..."));
+	}
+}
+
+LRESULT CVol3tronDlg::OnRunComplete(WPARAM wParam, LPARAM lParam)
+{
+	std::unique_ptr<CProcessRunner::Result> result(reinterpret_cast<CProcessRunner::Result*>(lParam));
+	int runId = static_cast<int>(wParam);
+
+	DWORD durationMs = GetTickCount() - m_runStartTick;
+	m_activeRunId = 0;
+	UpdateRunButtonsState(false);
+
+	CString status;
+	if (result->launchFailed)
+	{
+		status = _T("Launch failed");
+		SetStatusText(_T("Failed to launch: ") + result->launchError);
+		AfxMessageBox(result->launchError);
+	}
+	else if (result->cancelled)
+	{
+		status = _T("Cancelled");
+		SetStatusText(_T("Run cancelled."));
+	}
+	else if (result->exitCode != 0)
+	{
+		status = _T("Error");
+		CString msg;
+		msg.Format(_T("Plugin exited with code %lu.\r\n\r\n%s"), result->exitCode,
+			result->stdErr.IsEmpty() ? _T("(no error output)") : (LPCTSTR)result->stdErr);
+		SetStatusText(_T("Plugin exited with a non-zero exit code."));
+		AfxMessageBox(msg);
+	}
+	else
+	{
+		status = _T("Success");
+		SetStatusText(_T("Done."));
+	}
+
+	if (!result->launchFailed)
+	{
+		std::vector<CsvUtil::CsvRow> parsedRows;
+		CsvUtil::ParseDocument(result->stdOut, parsedRows);
+
+		if (!parsedRows.empty())
+		{
+			ResultTab* tab = CreateResultTab(runId, m_pendingPlugin, m_pendingImagePath, m_pendingArgs);
+			tab->headers.assign(parsedRows[0].begin(), parsedRows[0].end());
+			tab->rows.assign(parsedRows.begin() + 1, parsedRows.end());
+			SetupColumns(tab);
+			PopulateListFromRows(tab, _T(""));
+
+			CString labelWithCount;
+			labelWithCount.Format(_T("%s (%d)"), (LPCTSTR)m_pendingPlugin, (int)tab->rows.size());
+			int idx = static_cast<int>(m_tabs.size()) - 1;
+			TCITEM item = {};
+			item.mask = TCIF_TEXT;
+			item.pszText = labelWithCount.GetBuffer(labelWithCount.GetLength());
+			m_tabResults.SetItem(idx, &item);
+			labelWithCount.ReleaseBuffer();
+		}
+		else if (result->exitCode == 0 && !result->cancelled)
+		{
+			SetStatusText(_T("Plugin produced no rows."));
+		}
+	}
+
+	AppendHistoryEntry(runId, m_pendingImagePath, m_pendingPlugin, m_pendingArgs, durationMs, status);
+
+	return 0;
+}
+
+CVol3tronDlg::ResultTab* CVol3tronDlg::CreateResultTab(int runId, const CString& plugin,
+	const CString& imagePath, const CString& extraArgs)
+{
+	auto tab = std::make_unique<ResultTab>();
+	tab->runId = runId;
+	tab->plugin = plugin;
+	tab->imagePath = imagePath;
+	tab->extraArgs = extraArgs;
+
+	// Insert the tab item first: with zero tabs, CTabCtrl::AdjustRect reports
+	// no tab-strip row at all, so the display rect must be recomputed after
+	// the control actually has at least one tab, or the results grid ends up
+	// drawn over the tab strip.
+	int newIndex = m_tabResults.GetItemCount();
+	TCITEM item = {};
+	item.mask = TCIF_TEXT;
+	CString label = plugin;
+	item.pszText = label.GetBuffer(label.GetLength());
+	m_tabResults.InsertItem(newIndex, &item);
+	label.ReleaseBuffer();
+
+	m_tabResults.GetClientRect(&m_tabDisplayRect);
+	m_tabResults.AdjustRect(FALSE, &m_tabDisplayRect);
+	for (auto& existingTab : m_tabs)
+		existingTab->pList->MoveWindow(&m_tabDisplayRect);
+
+	int listId = m_nextListCtrlId++;
+	CListCtrl* pList = new CListCtrl();
+	pList->Create(WS_CHILD | WS_VISIBLE | WS_BORDER | LVS_REPORT | LVS_SINGLESEL,
+		m_tabDisplayRect, &m_tabResults, listId);
+	pList->SetExtendedStyle(LVS_EX_FULLROWSELECT | LVS_EX_GRIDLINES | LVS_EX_HEADERDRAGDROP);
+	tab->pList = pList;
+
+	m_tabs.push_back(std::move(tab));
+	ResultTab* raw = m_tabs.back().get();
+
+	SelectTab(newIndex);
+
+	return raw;
+}
+
+void CVol3tronDlg::SetupColumns(ResultTab* tab)
+{
+	for (size_t c = 0; c < tab->headers.size(); ++c)
+		tab->pList->InsertColumn(static_cast<int>(c), tab->headers[c], LVCFMT_LEFT, 130);
+}
+
+CVol3tronDlg::ResultTab* CVol3tronDlg::GetActiveTab()
+{
+	int sel = m_tabResults.GetCurSel();
+	if (sel >= 0 && sel < static_cast<int>(m_tabs.size()))
+		return m_tabs[sel].get();
+	return nullptr;
+}
+
+CVol3tronDlg::ResultTab* CVol3tronDlg::FindTabByRunId(int runId)
+{
+	for (auto& tab : m_tabs)
+	{
+		if (tab->runId == runId)
+			return tab.get();
+	}
+	return nullptr;
+}
+
+void CVol3tronDlg::SelectTab(int index)
+{
+	m_tabResults.SetCurSel(index);
+	RefreshActiveTabView();
+}
+
+void CVol3tronDlg::RefreshActiveTabView()
+{
+	int sel = m_tabResults.GetCurSel();
+	for (size_t i = 0; i < m_tabs.size(); ++i)
+		m_tabs[i]->pList->ShowWindow(static_cast<int>(i) == sel ? SW_SHOW : SW_HIDE);
+
+	if (sel >= 0 && sel < static_cast<int>(m_tabs.size()))
+		SetDlgItemText(IDC_EDIT_FILTER, m_tabs[sel]->lastFilterText);
+	else
+		SetDlgItemText(IDC_EDIT_FILTER, _T(""));
+}
+
+void CVol3tronDlg::CloseTab(int index)
+{
+	if (index < 0 || index >= static_cast<int>(m_tabs.size()))
+		return;
+
+	ResultTab* tab = m_tabs[index].get();
+	tab->pList->DestroyWindow();
+	delete tab->pList;
+
+	m_tabResults.DeleteItem(index);
+	m_tabs.erase(m_tabs.begin() + index);
+
+	RefreshActiveTabView();
+}
+
+void CVol3tronDlg::OnBnClickedBtnClosetab()
+{
+	CloseTab(m_tabResults.GetCurSel());
+}
+
+void CVol3tronDlg::OnTcnSelchangeTabResults(NMHDR* /*pNMHDR*/, LRESULT* pResult)
+{
+	RefreshActiveTabView();
+	*pResult = 0;
+}
+
+void CVol3tronDlg::OnNMRclickTabResults(NMHDR* /*pNMHDR*/, LRESULT* pResult)
+{
+	CPoint screenPt;
+	GetCursorPos(&screenPt);
+	CPoint clientPt = screenPt;
+	m_tabResults.ScreenToClient(&clientPt);
+
+	TCHITTESTINFO hti = {};
+	hti.pt = clientPt;
+	int idx = m_tabResults.HitTest(&hti);
+	if (idx >= 0)
+	{
+		m_contextTabIndex = idx;
+		CMenu menu;
+		menu.LoadMenu(IDR_TAB_CONTEXTMENU);
+		CMenu* pPopup = menu.GetSubMenu(0);
+		if (pPopup != nullptr)
+			pPopup->TrackPopupMenu(TPM_LEFTALIGN | TPM_RIGHTBUTTON, screenPt.x, screenPt.y, this);
+	}
+	*pResult = 0;
+}
+
+void CVol3tronDlg::OnTabClose()
+{
+	if (m_contextTabIndex >= 0)
+		CloseTab(m_contextTabIndex);
+	m_contextTabIndex = -1;
+}
+
+void CVol3tronDlg::OnNMDblclkListHistory(NMHDR* pNMHDR, LRESULT* pResult)
+{
+	LPNMITEMACTIVATE pia = reinterpret_cast<LPNMITEMACTIVATE>(pNMHDR);
+	if (pia->iItem >= 0)
+	{
+		int runId = static_cast<int>(m_listHistory.GetItemData(pia->iItem));
+		ResultTab* tab = FindTabByRunId(runId);
+		if (tab != nullptr)
+		{
+			for (size_t i = 0; i < m_tabs.size(); ++i)
+			{
+				if (m_tabs[i].get() == tab)
+				{
+					SelectTab(static_cast<int>(i));
+					break;
+				}
+			}
+		}
+		else
+		{
+			SetStatusText(_T("That run's tab has been closed."));
+		}
+	}
+	*pResult = 0;
+}
+
+void CVol3tronDlg::OnEnChangeEditFilter()
+{
+	ResultTab* tab = GetActiveTab();
+	if (tab == nullptr)
+		return;
+
+	CString filterText;
+	GetDlgItemText(IDC_EDIT_FILTER, filterText);
+	tab->lastFilterText = filterText;
+	PopulateListFromRows(tab, filterText);
+}
+
+void CVol3tronDlg::PopulateListFromRows(ResultTab* tab, const CString& filterText)
+{
+	CListCtrl* pList = tab->pList;
+	pList->SetRedraw(FALSE);
+	pList->DeleteAllItems();
+
+	CString filterLower = filterText;
+	filterLower.MakeLower();
+
+	int row = 0;
+	for (const auto& csvRow : tab->rows)
+	{
+		bool match = filterLower.IsEmpty();
+		if (!match)
+		{
+			for (const auto& field : csvRow)
+			{
+				CString f = field;
+				f.MakeLower();
+				if (f.Find(filterLower) >= 0)
+				{
+					match = true;
+					break;
+				}
+			}
+		}
+		if (!match)
+			continue;
+
+		CString col0 = !csvRow.empty() ? csvRow[0] : CString();
+		int idx = pList->InsertItem(row, col0);
+		for (size_t c = 1; c < csvRow.size() && c < tab->headers.size(); ++c)
+			pList->SetItemText(idx, static_cast<int>(c), csvRow[c]);
+		++row;
+	}
+
+	pList->SetRedraw(TRUE);
+	pList->Invalidate();
+}
+
+void CVol3tronDlg::OnLvnColumnclickAnyList(UINT /*id*/, NMHDR* pNMHDR, LRESULT* pResult)
+{
+	NMLISTVIEW* pNMLV = reinterpret_cast<NMLISTVIEW*>(pNMHDR);
+
+	ResultTab* tab = nullptr;
+	for (auto& t : m_tabs)
+	{
+		if (t->pList->GetSafeHwnd() == pNMHDR->hwndFrom)
+		{
+			tab = t.get();
+			break;
+		}
+	}
+
+	if (tab != nullptr)
+	{
+		int col = pNMLV->iSubItem;
+		if (tab->sortColumn == col)
+			tab->sortAscending = !tab->sortAscending;
+		else
+		{
+			tab->sortColumn = col;
+			tab->sortAscending = true;
+		}
+
+		bool ascending = tab->sortAscending;
+		std::sort(tab->rows.begin(), tab->rows.end(),
+			[col, ascending](const CsvUtil::CsvRow& a, const CsvUtil::CsvRow& b)
+			{
+				CString av = static_cast<size_t>(col) < a.size() ? a[col] : CString();
+				CString bv = static_cast<size_t>(col) < b.size() ? b[col] : CString();
+
+				double an = 0.0, bn = 0.0;
+				bool aIsNum = TryParseNumber(av, an);
+				bool bIsNum = TryParseNumber(bv, bn);
+
+				int cmp;
+				if (aIsNum && bIsNum)
+					cmp = (an < bn) ? -1 : (an > bn ? 1 : 0);
+				else
+					cmp = av.CompareNoCase(bv);
+
+				return ascending ? (cmp < 0) : (cmp > 0);
+			});
+
+		CString filterText;
+		GetDlgItemText(IDC_EDIT_FILTER, filterText);
+		PopulateListFromRows(tab, filterText);
+	}
+
+	*pResult = 0;
+}
+
+void CVol3tronDlg::AppendHistoryEntry(int runId, const CString& imagePath, const CString& plugin,
+	const CString& extraArgs, DWORD durationMs, const CString& status)
+{
+	CTime now = CTime::GetCurrentTime();
+	CString timeStr = now.Format(_T("%H:%M:%S"));
+	CString durationStr;
+	durationStr.Format(_T("%.1f s"), durationMs / 1000.0);
+
+	int idx = m_listHistory.InsertItem(0, timeStr);
+	m_listHistory.SetItemText(idx, 1, GetFileNameOnly(imagePath));
+	m_listHistory.SetItemText(idx, 2, plugin);
+	m_listHistory.SetItemText(idx, 3, extraArgs);
+	m_listHistory.SetItemText(idx, 4, durationStr);
+	m_listHistory.SetItemText(idx, 5, status);
+	m_listHistory.SetItemData(idx, static_cast<DWORD_PTR>(runId));
+}
+
+void CVol3tronDlg::OnViewClearhistory()
+{
+	m_listHistory.DeleteAllItems();
+}
+
+void CVol3tronDlg::OnBnClickedBtnSettings() { OnSettingsOpen(); }
+
+void CVol3tronDlg::OnSettingsOpen()
+{
+	CSettingsDlg dlg(this);
+	dlg.m_settings = m_appSettings;
+	if (dlg.DoModal() == IDOK)
+	{
+		m_appSettings = dlg.m_settings;
+		m_appSettings.Save();
+	}
+}
+
+void CVol3tronDlg::OnAppAbout()
+{
+	CAboutDlg dlg;
+	dlg.DoModal();
+}
+
+void CVol3tronDlg::OnAppExit()
+{
+	EndDialog(IDCANCEL);
+}
+
+void CVol3tronDlg::ExportTabToCsv(ResultTab* tab)
+{
+	if (tab == nullptr)
+	{
+		AfxMessageBox(_T("No result tab is selected."));
+		return;
+	}
+
+	CString suggested = tab->plugin;
+	suggested.Replace(_T('.'), _T('_'));
+	suggested += _T(".csv");
+
+	CFileDialog dlg(FALSE, _T("csv"), suggested, OFN_OVERWRITEPROMPT,
+		_T("CSV Files (*.csv)|*.csv|All Files (*.*)|*.*||"), this);
+	if (dlg.DoModal() != IDOK)
+		return;
+
+	try
+	{
+		WriteCsvToFile(dlg.GetPathName(), tab->headers, tab->rows);
+		SetStatusText(_T("Exported to ") + dlg.GetPathName());
+	}
+	catch (CFileException* e)
+	{
+		e->Delete();
+		AfxMessageBox(_T("Failed to write the CSV file."));
+	}
+}
+
+void CVol3tronDlg::OnFileExportcsv()
+{
+	ExportTabToCsv(GetActiveTab());
+}
+
+void CVol3tronDlg::OnFileExportall()
+{
+	if (m_tabs.empty())
+	{
+		AfxMessageBox(_T("There are no result tabs to export."));
+		return;
+	}
+
+	CFolderPickerDialog dlg(NULL, OFN_FILEMUSTEXIST, this);
+	if (dlg.DoModal() != IDOK)
+		return;
+
+	CString folder = dlg.GetPathName();
+	int count = 0;
+	for (auto& tab : m_tabs)
+	{
+		CString safePlugin = tab->plugin;
+		safePlugin.Replace(_T('.'), _T('_'));
+
+		CString filePath;
+		filePath.Format(_T("%s\\%s_run%d.csv"), (LPCTSTR)folder, (LPCTSTR)safePlugin, tab->runId);
+
+		try
+		{
+			WriteCsvToFile(filePath, tab->headers, tab->rows);
+			++count;
+		}
+		catch (CFileException* e)
+		{
+			e->Delete();
+		}
+	}
+
+	CString msg;
+	msg.Format(_T("Exported %d tab(s) to %s"), count, (LPCTSTR)folder);
+	SetStatusText(msg);
+}

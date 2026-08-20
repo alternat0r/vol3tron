@@ -1,0 +1,48 @@
+#pragma once
+
+// Persisted configuration for how to invoke Volatility 3.
+struct AppSettings
+{
+	bool useVolExecutable = true;      // true: run volExePath directly ("vol.exe ...")
+	CString volExePath = _T("vol.exe"); // used when useVolExecutable is true
+
+	CString scriptPythonPath = _T("python.exe"); // used when useVolExecutable is false
+	CString volScriptPath;             // path to vol.py, used when useVolExecutable is false
+
+	CString symbolPath;                // optional, passed as -s
+	CString extraGlobalArgs;           // inserted before the plugin name on every run
+
+	void Load();
+	void Save() const;
+};
+
+class CSettingsDlg : public CDialogEx
+{
+public:
+	explicit CSettingsDlg(CWnd* pParent = nullptr);
+
+	AppSettings m_settings;
+
+#ifdef AFX_DESIGN_TIME
+	enum { IDD = IDD_SETTINGS_DIALOG };
+#endif
+
+protected:
+	virtual void DoDataExchange(CDataExchange* pDX);
+	virtual BOOL OnInitDialog();
+	virtual void OnOK();
+
+	afx_msg void OnBnClickedBrowseVolexe();
+	afx_msg void OnBnClickedBrowseScriptPython();
+	afx_msg void OnBnClickedBrowseVolscript();
+	afx_msg void OnBnClickedBrowseSymbolpath();
+
+	DECLARE_MESSAGE_MAP()
+
+	CString m_volExePath;
+	CString m_scriptPythonPath;
+	CString m_volScriptPath;
+	CString m_symbolPath;
+	CString m_extraGlobalArgs;
+	int m_invocationMode; // 0 = vol executable, 1 = python.exe + vol.py
+};

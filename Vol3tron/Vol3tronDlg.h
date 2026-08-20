@@ -1,0 +1,107 @@
+#pragma once
+
+#include "SettingsDlg.h"
+#include "CsvUtil.h"
+#include <vector>
+#include <memory>
+
+class CVol3tronDlg : public CDialogEx
+{
+public:
+	explicit CVol3tronDlg(CWnd* pParent = nullptr);
+
+#ifdef AFX_DESIGN_TIME
+	enum { IDD = IDD_VOL3TRON_DIALOG };
+#endif
+
+protected:
+	HICON m_hIcon;
+
+	virtual void DoDataExchange(CDataExchange* pDX);
+	virtual BOOL OnInitDialog();
+
+	afx_msg void OnPaint();
+	afx_msg HCURSOR OnQueryDragIcon();
+	afx_msg void OnDestroy();
+	afx_msg void OnSize(UINT nType, int cx, int cy);
+	afx_msg void OnGetMinMaxInfo(MINMAXINFO* lpMMI);
+
+	afx_msg void OnBnClickedBtnBrowse();
+	afx_msg void OnBnClickedBtnRun();
+	afx_msg void OnBnClickedBtnCancel();
+	afx_msg void OnBnClickedBtnSettings();
+	afx_msg void OnBnClickedBtnClosetab();
+	afx_msg void OnEnChangeEditFilter();
+
+	afx_msg void OnTcnSelchangeTabResults(NMHDR* pNMHDR, LRESULT* pResult);
+	afx_msg void OnNMRclickTabResults(NMHDR* pNMHDR, LRESULT* pResult);
+	afx_msg void OnNMDblclkListHistory(NMHDR* pNMHDR, LRESULT* pResult);
+	afx_msg void OnLvnColumnclickAnyList(UINT id, NMHDR* pNMHDR, LRESULT* pResult);
+
+	afx_msg void OnFileOpenimage();
+	afx_msg void OnFileExportcsv();
+	afx_msg void OnFileExportall();
+	afx_msg void OnRunRunplugin();
+	afx_msg void OnRunCancel();
+	afx_msg void OnViewClearhistory();
+	afx_msg void OnSettingsOpen();
+	afx_msg void OnAppAbout();
+	afx_msg void OnAppExit();
+	afx_msg void OnTabClose();
+
+	afx_msg LRESULT OnRunComplete(WPARAM wParam, LPARAM lParam);
+
+	DECLARE_MESSAGE_MAP()
+
+private:
+	struct ResultTab
+	{
+		int runId = 0;
+		CString plugin;
+		CString imagePath;
+		CString extraArgs;
+		CString lastFilterText;
+		CListCtrl* pList = nullptr;
+		std::vector<CString> headers;
+		std::vector<CsvUtil::CsvRow> rows; // unfiltered, in current sort order
+		int sortColumn = -1;
+		bool sortAscending = true;
+	};
+
+	CComboBox m_comboPlugin;
+	CTabCtrl m_tabResults;
+	CListCtrl m_listHistory;
+
+	CString m_imagePath;
+	AppSettings m_appSettings;
+	int m_nextRunId;
+	int m_nextListCtrlId;
+	int m_activeRunId;
+	int m_contextTabIndex;
+	DWORD m_runStartTick;
+	CRect m_tabDisplayRect;
+
+	// Info about the run currently in flight, so OnRunComplete knows what it was for.
+	CString m_pendingImagePath;
+	CString m_pendingPlugin;
+	CString m_pendingArgs;
+
+	std::vector<std::unique_ptr<ResultTab>> m_tabs;
+
+	void LayoutControls();
+	void PopulatePluginCombo();
+	void UpdateRunButtonsState(bool running);
+	void SetStatusText(const CString& text);
+	void BrowseForImage();
+	CString BuildCommandLine(const CString& plugin, const CString& extraArgs) const;
+	ResultTab* CreateResultTab(int runId, const CString& plugin, const CString& imagePath, const CString& extraArgs);
+	void SetupColumns(ResultTab* tab);
+	ResultTab* GetActiveTab();
+	ResultTab* FindTabByRunId(int runId);
+	void SelectTab(int index);
+	void RefreshActiveTabView();
+	void CloseTab(int index);
+	void PopulateListFromRows(ResultTab* tab, const CString& filterText);
+	void AppendHistoryEntry(int runId, const CString& imagePath, const CString& plugin, const CString& extraArgs, DWORD durationMs, const CString& status);
+	void ExportTabToCsv(ResultTab* tab);
+};

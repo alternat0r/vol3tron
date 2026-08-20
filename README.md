@@ -1,0 +1,37 @@
+# Vol3tron
+
+An unofficial Windows GUI front-end for [Volatility 3](https://github.com/volatilityfoundation/volatility3), written in MFC (Visual C++ 2019). Not affiliated with the Volatility Foundation.
+
+Vol3tron doesn't reimplement any memory-forensics logic — it shells out to your existing Volatility 3 install (`vol.exe`, or `python.exe vol.py`), asking it for `-r csv` output, and renders that into a sortable/filterable grid with per-run tabs, a run history, and CSV export.
+
+## Building
+
+Requirements: Visual Studio 2019 with the "Desktop development with C++" workload and the MFC/ATL components.
+
+Open `Vol3tron.sln` and build `Debug|x64` or `Release|x64` in the IDE, or use `build.bat` from a plain command prompt (no need to open Visual Studio at all — it locates MSBuild itself via `vswhere`):
+
+```
+build.bat                  Release|x64 build (default)
+build.bat Debug             Debug|x64 build
+build.bat Release rebuild   clean rebuild of Release|x64
+build.bat Debug clean       clean the Debug|x64 output
+```
+
+The executable is written to `bin\x64\<Configuration>\Vol3tron.exe`.
+
+**Portability**: Vol3tron links MFC and the CRT statically (`Use of MFC: Static`), so `Vol3tron.exe` has no runtime dependency on `MFC140u.dll`/`VCRUNTIME140.dll`/the VC++ Redistributable — copy the single Release exe (~2.6MB) to any x64 Windows machine and run it, no installer needed. Release also builds with size-optimized codegen (`/O1`, no PDB) to keep that file as small as reasonably possible while staying dependency-free.
+
+## Running it
+
+You need Volatility 3 available somewhere, either:
+
+- **`pip install volatility3`**, which puts `vol.exe` on your `PATH` — this is the default in Settings ("Use vol launcher"), or
+- a **git checkout** of the volatility3 repo, in which case pick "Use python.exe with a vol.py script" in Settings and point it at your `python.exe` and `vol.py`.
+
+Then: pick a memory image, pick or type a plugin name (e.g. `windows.pslist.PsList`), and click Run. Results land in a new tab as a sortable grid; the filter box does a live substring search across all columns; right-click a tab (or the Close Tab button) to close it; the History panel keeps every run for the session and double-clicking a row jumps back to that run's tab if it's still open. Use File > Export to write the current tab (or all open tabs) to CSV.
+
+## Notes
+
+- Volatility's own progress/log output goes to stderr and isn't parsed; only the `-r csv` stdout stream is read. A non-zero exit code or launch failure shows the plugin's stderr in a message box.
+- The "Extra args" field and the Settings "Extra global arguments" field are passed through to the command line as typed — quote values with spaces yourself (e.g. `--pid "1234"`).
+- The plugin combo box is pre-populated with common Windows/Linux/Mac plugin names but accepts any plugin name Volatility 3 recognizes.
