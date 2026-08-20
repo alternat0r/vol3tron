@@ -307,7 +307,8 @@ void CVol3tronDlg::LayoutControls()
 
 	pImageEdit->GetWindowRect(&rc);
 	ScreenToClient(&rc);
-	pImageEdit->SetWindowPos(NULL, 0, 0, AtLeast(20, browseX - 6 - rc.left), rc.Height(), SWP_NOMOVE | SWP_NOZORDER);
+	pImageEdit->SetWindowPos(NULL, 0, 0, AtLeast(20, browseX - 6 - rc.left), rc.Height(),
+		SWP_NOMOVE | SWP_NOZORDER | SWP_NOCOPYBITS);
 
 	pSettings->GetWindowRect(&rc);
 	ScreenToClient(&rc);
@@ -326,7 +327,8 @@ void CVol3tronDlg::LayoutControls()
 
 	pArgsEdit->GetWindowRect(&rc);
 	ScreenToClient(&rc);
-	pArgsEdit->SetWindowPos(NULL, 0, 0, AtLeast(20, runX - 6 - rc.left), rc.Height(), SWP_NOMOVE | SWP_NOZORDER);
+	pArgsEdit->SetWindowPos(NULL, 0, 0, AtLeast(20, runX - 6 - rc.left), rc.Height(),
+		SWP_NOMOVE | SWP_NOZORDER | SWP_NOCOPYBITS);
 
 	CRect tabRc;
 	m_tabResults.GetWindowRect(&tabRc);
@@ -334,7 +336,7 @@ void CVol3tronDlg::LayoutControls()
 	int newTabBottom = client.bottom - m_bottomReserve;
 	int newTabHeight = AtLeast(60, newTabBottom - tabRc.top);
 	int newTabWidth = AtLeast(60, client.right - margin - tabRc.left);
-	m_tabResults.SetWindowPos(NULL, 0, 0, newTabWidth, newTabHeight, SWP_NOMOVE | SWP_NOZORDER);
+	m_tabResults.SetWindowPos(NULL, 0, 0, newTabWidth, newTabHeight, SWP_NOMOVE | SWP_NOZORDER | SWP_NOCOPYBITS);
 
 	m_tabResults.GetClientRect(&m_tabDisplayRect);
 	m_tabResults.AdjustRect(FALSE, &m_tabDisplayRect);
@@ -357,13 +359,13 @@ void CVol3tronDlg::LayoutControls()
 	ScreenToClient(&rc);
 	int historyListTop = actualTabBottom + m_historyListOffsetY;
 	pHistoryList->SetWindowPos(NULL, rc.left, historyListTop,
-		AtLeast(60, client.right - margin - rc.left), m_historyListHeight, SWP_NOZORDER);
+		AtLeast(60, client.right - margin - rc.left), m_historyListHeight, SWP_NOZORDER | SWP_NOCOPYBITS);
 
 	pStatus->GetWindowRect(&rc);
 	ScreenToClient(&rc);
 	int statusTop = actualTabBottom + m_statusOffsetY;
 	pStatus->SetWindowPos(NULL, rc.left, statusTop,
-		AtLeast(60, client.right - margin - rc.left), m_statusHeight, SWP_NOZORDER);
+		AtLeast(60, client.right - margin - rc.left), m_statusHeight, SWP_NOZORDER | SWP_NOCOPYBITS);
 
 	// Repositioning this many siblings in one pass can leave stale pixels
 	// where a shrunk/moved control used to be, since each SetWindowPos only
