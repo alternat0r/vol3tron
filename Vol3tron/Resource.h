@@ -78,11 +78,12 @@
 #define ID_SETTINGS_OPEN               32777
 #define ID_TAB_CLOSE                   32778
 #define ID_TOOLS_PLUGINS               32779
+#define ID_TOOLS_CHECKENV              32780
 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE       207
-#define _APS_NEXT_COMMAND_VALUE        32780
+#define _APS_NEXT_COMMAND_VALUE        32781
 #define _APS_NEXT_CONTROL_VALUE        1255
 #define _APS_NEXT_SYMED_VALUE          110
 #endif

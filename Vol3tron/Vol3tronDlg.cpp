@@ -1,16 +1,28 @@
 #include "pch.h"
 #include <atlconv.h>
 #include <algorithm>
+#include <shellapi.h>
 #include "Vol3tron.h"
 #include "Vol3tronDlg.h"
 #include "ProcessRunner.h"
 #include "PluginCatalog.h"
 #include "PluginManagerDlg.h"
 #include "PluginStore.h"
+#pragma comment(lib, "shell32.lib")
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
 #endif
+
+namespace
+{
+	// Reserved run ids for environment checks, distinguishing them from
+	// real plugin runs (which always use positive, incrementing ids) in
+	// OnRunComplete.
+	const int kPythonCheckRunId = -1;
+	const int kVolatilityCheckRunId = -2;
+	const int kPipInstallRunId = -3;
+}
 
 namespace
 {
@@ -123,6 +135,7 @@ BEGIN_MESSAGE_MAP(CVol3tronDlg, CDialogEx)
 	ON_COMMAND(ID_VIEW_CLEARHISTORY, &CVol3tronDlg::OnViewClearhistory)
 	ON_COMMAND(ID_SETTINGS_OPEN, &CVol3tronDlg::OnSettingsOpen)
 	ON_COMMAND(ID_TOOLS_PLUGINS, &CVol3tronDlg::OnToolsPlugins)
+	ON_COMMAND(ID_TOOLS_CHECKENV, &CVol3tronDlg::OnToolsCheckenv)
 	ON_COMMAND(ID_APP_ABOUT, &CVol3tronDlg::OnAppAbout)
 	ON_COMMAND(ID_APP_EXIT, &CVol3tronDlg::OnAppExit)
 	ON_COMMAND(ID_TAB_CLOSE, &CVol3tronDlg::OnTabClose)
@@ -162,6 +175,8 @@ BOOL CVol3tronDlg::OnInitDialog()
 
 	UpdateRunButtonsState(false);
 	SetStatusText(_T("Ready. Choose a memory image and a plugin, then click Run."));
+
+	StartEnvironmentChecks(true);
 
 	return TRUE;
 }
@@ -556,6 +571,10 @@ LRESULT CVol3tronDlg::OnRunComplete(WPARAM wParam, LPARAM lParam)
 	std::unique_ptr<CProcessRunner::Result> result(reinterpret_cast<CProcessRunner::Result*>(lParam));
 	int runId = static_cast<int>(wParam);
 
+	if (runId == kPythonCheckRunId) { HandlePythonCheckResult(*result); return 0; }
+	if (runId == kVolatilityCheckRunId) { HandleVolatilityCheckResult(*result); return 0; }
+	if (runId == kPipInstallRunId) { HandlePipInstallResult(*result); return 0; }
+
 	DWORD durationMs = GetTickCount() - m_runStartTick;
 	m_activeRunId = 0;
 	UpdateRunButtonsState(false);
@@ -929,6 +948,154 @@ void CVol3tronDlg::OnToolsPlugins()
 	CPluginManagerDlg dlg(this);
 	dlg.m_pluginCatalogUrl = m_appSettings.pluginCatalogUrl;
 	dlg.DoModal();
+}
+
+void CVol3tronDlg::OnToolsCheckenv()
+{
+	StartEnvironmentChecks(false);
+}
+
+void CVol3tronDlg::StartEnvironmentChecks(bool silent)
+{
+	m_envCheckSilent = silent;
+
+	CString cmd;
+	cmd.Format(_T("\"%s\" --version"), (LPCTSTR)m_appSettings.scriptPythonPath);
+	CProcessRunner::Run(this, kPythonCheckRunId, cmd);
+}
+
+void CVol3tronDlg::StartVolatilityCheck()
+{
+	CString cmd;
+	if (m_appSettings.useVolExecutable)
+		cmd.Format(_T("\"%s\" -h"), (LPCTSTR)m_appSettings.volExePath);
+	else
+		cmd.Format(_T("\"%s\" \"%s\" -h"), (LPCTSTR)m_appSettings.scriptPythonPath, (LPCTSTR)m_appSettings.volScriptPath);
+
+	CProcessRunner::Run(this, kVolatilityCheckRunId, cmd);
+}
+
+void CVol3tronDlg::StartPipInstallVolatility()
+{
+	SetStatusText(_T("Installing volatility3 via pip... this may take a minute."));
+	CString cmd;
+	cmd.Format(_T("\"%s\" -m pip install volatility3"), (LPCTSTR)m_appSettings.scriptPythonPath);
+	CProcessRunner::Run(this, kPipInstallRunId, cmd);
+}
+
+void CVol3tronDlg::HandlePythonCheckResult(const CProcessRunner::Result& result)
+{
+	m_pythonFound = !result.launchFailed && result.exitCode == 0;
+
+	if (!m_pythonFound)
+	{
+		CString msg;
+		msg.Format(_T("Python was not found (tried \"%s\").\r\n\r\n")
+			_T("Python 3 is required to run Volatility 3 from a python.exe + vol.py setup, and is also ")
+			_T("what installs the \"vol\" launcher via pip.\r\n\r\nOpen the Python download page now?"),
+			(LPCTSTR)m_appSettings.scriptPythonPath);
+		if (AfxMessageBox(msg, MB_YESNO | MB_ICONWARNING) == IDYES)
+		{
+			ShellExecute(m_hWnd, _T("open"), _T("https://www.python.org/downloads/windows/"),
+				NULL, NULL, SW_SHOWNORMAL);
+		}
+	}
+
+	// Launcher mode doesn't need Python directly, so it's always worth
+	// checking; script mode can't possibly work without Python and a
+	// configured vol.py path, so skip a check that would just fail for the
+	// same reason we already told the user about.
+	bool shouldCheckVolatility = m_appSettings.useVolExecutable
+		? true
+		: (m_pythonFound && !m_appSettings.volScriptPath.IsEmpty());
+
+	if (shouldCheckVolatility)
+	{
+		StartVolatilityCheck();
+		return;
+	}
+
+	if (!m_envCheckSilent)
+	{
+		if (!m_pythonFound)
+			SetStatusText(_T("Skipped the Volatility 3 check since Python wasn't found."));
+		else
+			AfxMessageBox(_T("Set the vol.py path in Settings first, then check again."), MB_ICONINFORMATION);
+	}
+}
+
+void CVol3tronDlg::HandleVolatilityCheckResult(const CProcessRunner::Result& result)
+{
+	bool found = !result.launchFailed && result.exitCode == 0;
+
+	if (found)
+	{
+		// Launcher mode can find vol.exe fine even when the (separately
+		// configured, and here already-reported-missing) scriptPythonPath
+		// setting is wrong, so don't contradict the Python warning just shown.
+		if (!m_envCheckSilent)
+		{
+			AfxMessageBox(m_pythonFound
+				? _T("Python and Volatility 3 both look good.")
+				: _T("Volatility 3 looks good. Python wasn't found at the configured path, ")
+				  _T("but that's only needed if you use the python.exe + vol.py setup."),
+				MB_ICONINFORMATION);
+		}
+		else
+		{
+			SetStatusText(m_pythonFound
+				? _T("Ready. Python and Volatility 3 detected.")
+				: _T("Ready. Volatility 3 detected."));
+		}
+		return;
+	}
+
+	if (m_appSettings.useVolExecutable)
+	{
+		if (m_pythonFound)
+		{
+			CString msg;
+			msg.Format(_T("Volatility 3 was not found (tried \"%s\").\r\n\r\n")
+				_T("Install it now via pip? This runs:\r\npip install volatility3"),
+				(LPCTSTR)m_appSettings.volExePath);
+			if (AfxMessageBox(msg, MB_YESNO | MB_ICONWARNING) == IDYES)
+				StartPipInstallVolatility();
+		}
+		else
+		{
+			SetStatusText(_T("Volatility 3 not found - install Python first, then use Tools > Check Environment."));
+		}
+	}
+	else
+	{
+		CString msg;
+		msg.Format(_T("Could not run vol.py at \"%s\".\r\n\r\n")
+			_T("Check the path in Settings, or open the Volatility 3 GitHub page for setup instructions?"),
+			(LPCTSTR)m_appSettings.volScriptPath);
+		if (AfxMessageBox(msg, MB_YESNO | MB_ICONWARNING) == IDYES)
+		{
+			ShellExecute(m_hWnd, _T("open"), _T("https://github.com/volatilityfoundation/volatility3"),
+				NULL, NULL, SW_SHOWNORMAL);
+		}
+	}
+}
+
+void CVol3tronDlg::HandlePipInstallResult(const CProcessRunner::Result& result)
+{
+	if (!result.launchFailed && result.exitCode == 0)
+	{
+		SetStatusText(_T("volatility3 installed via pip."));
+		AfxMessageBox(_T("volatility3 installed successfully.\r\n\r\nIf Vol3tron still can't find \"vol.exe\", ")
+			_T("try restarting Vol3tron - pip may have just added it to your PATH."), MB_ICONINFORMATION);
+	}
+	else
+	{
+		SetStatusText(_T("Failed to install volatility3 via pip."));
+		CString msg;
+		msg.Format(_T("pip install volatility3 failed.\r\n\r\n%s"),
+			result.stdErr.IsEmpty() ? _T("(no error output)") : (LPCTSTR)result.stdErr);
+		AfxMessageBox(msg, MB_ICONERROR);
+	}
 }
 
 void CVol3tronDlg::OnAppAbout()

@@ -32,6 +32,7 @@ BEGIN
     END
     POPUP "&Tools"
     BEGIN
+        MENUITEM "Check &Environment...",       ID_TOOLS_CHECKENV
         MENUITEM "&Manage Plugins...",          ID_TOOLS_PLUGINS
         MENUITEM "&Settings...",                ID_SETTINGS_OPEN
     END

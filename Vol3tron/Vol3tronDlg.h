@@ -3,6 +3,7 @@
 #include "SettingsDlg.h"
 #include "CsvUtil.h"
 #include "PluginCatalog.h"
+#include "ProcessRunner.h"
 #include <vector>
 #include <memory>
 
@@ -49,6 +50,7 @@ protected:
 	afx_msg void OnViewClearhistory();
 	afx_msg void OnSettingsOpen();
 	afx_msg void OnToolsPlugins();
+	afx_msg void OnToolsCheckenv();
 	afx_msg void OnAppAbout();
 	afx_msg void OnAppExit();
 	afx_msg void OnTabClose();
@@ -115,6 +117,13 @@ private:
 	CString m_pendingPlugin;
 	CString m_pendingArgs;
 
+	// Environment checks (Python / Volatility 3 presence) run through the
+	// same async CProcessRunner as real plugin runs, distinguished by these
+	// reserved negative run ids so OnRunComplete can route them separately
+	// from a normal plugin result.
+	bool m_pythonFound = false;
+	bool m_envCheckSilent = true;
+
 	std::vector<std::unique_ptr<ResultTab>> m_tabs;
 
 	void CaptureLayoutMetrics();
@@ -135,4 +144,11 @@ private:
 	void PopulateListFromRows(ResultTab* tab, const CString& filterText);
 	void AppendHistoryEntry(int runId, const CString& imagePath, const CString& plugin, const CString& extraArgs, DWORD durationMs, const CString& status);
 	void ExportTabToCsv(ResultTab* tab);
+
+	void StartEnvironmentChecks(bool silent);
+	void StartVolatilityCheck();
+	void StartPipInstallVolatility();
+	void HandlePythonCheckResult(const CProcessRunner::Result& result);
+	void HandleVolatilityCheckResult(const CProcessRunner::Result& result);
+	void HandlePipInstallResult(const CProcessRunner::Result& result);
 };

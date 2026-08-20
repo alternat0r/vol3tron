@@ -41,6 +41,15 @@ Tools > Manage Plugins opens a manager for third-party Volatility 3 plugins, kep
 
 `plugin-catalog/catalog.json` in this repo is a real, hand-curated, hash-verified starter catalog (13 plugins pulled from `volatilityfoundation/community3`, `daddycocoaman/volplugins`, `Immersive-Labs-Sec/volatility_plugins`, and `forensicxlab/volatility3_plugins`); see `plugin-catalog/README.md` for the schema and how to regenerate it. Once this repo is on GitHub, point Settings' "Plugin catalog URL" at its raw URL, or paste any other URL serving the same JSON shape directly into the catalog browser.
 
+## Environment checks
+
+On startup (and on demand via Tools > Check Environment), Vol3tron checks whether Python and Volatility 3 are actually runnable with your current Settings:
+
+- **Python** (`<scriptPythonPath> --version`) — if missing, offers to open the official Python download page. Only strictly required for the "python.exe + vol.py" invocation mode, but checked either way since it's also what `pip` used to install `vol.exe`.
+- **Volatility 3** — runs the exact command Vol3tron would use for a real plugin (`vol.exe -h`, or `python.exe vol.py -h`) and, if that fails, offers to install it via `pip install volatility3` (vol launcher mode) or points at the Volatility 3 GitHub page (script mode, since a missing/wrong `vol.py` path isn't something pip can fix).
+
+Nothing is ever installed without asking first — same rule as the plugin catalog above.
+
 ## Notes
 
 - Volatility's own progress/log output goes to stderr and isn't parsed; only the `-r csv` stdout stream is read. A non-zero exit code or launch failure shows the plugin's stderr in a message box.
