@@ -90,12 +90,24 @@ private:
 	// every resize, so LayoutControls doesn't depend on guessed pixel
 	// constants that silently drift out of sync whenever the .rc changes.
 	int m_bottomReserve = 0;
+	int m_historyLabelX = 0;
 	int m_historyLabelOffsetY = 0;
 	int m_closeTabOffsetY = 0;
 	int m_historyListOffsetY = 0;
 	int m_historyListHeight = 0;
 	int m_statusOffsetY = 0;
 	int m_statusHeight = 0;
+
+	// Same idea, for the top row: every right-anchored control (Browse,
+	// Settings, the tab control, Close Tab, the history list, the status
+	// bar) shares one designed right margin, and each horizontally-chained
+	// control pair (image edit -> Browse, Settings -> Cancel -> Run ->
+	// Extra Args) has its own designed gap.
+	int m_rightMargin = 0;
+	int m_imageEditGap = 0;
+	int m_settingsCancelGap = 0;
+	int m_cancelRunGap = 0;
+	int m_runArgsEditGap = 0;
 
 	// Info about the run currently in flight, so OnRunComplete knows what it was for.
 	CString m_pendingImagePath;

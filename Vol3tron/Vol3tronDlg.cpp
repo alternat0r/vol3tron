@@ -261,6 +261,7 @@ void CVol3tronDlg::CaptureLayoutMetrics()
 	CRect rc;
 	GetDlgItem(IDC_STATIC_HISTORY_LABEL)->GetWindowRect(&rc);
 	ScreenToClient(&rc);
+	m_historyLabelX = rc.left;
 	m_historyLabelOffsetY = rc.top - tabRc.bottom;
 
 	GetDlgItem(IDC_BTN_CLOSETAB)->GetWindowRect(&rc);
@@ -276,13 +277,35 @@ void CVol3tronDlg::CaptureLayoutMetrics()
 	ScreenToClient(&rc);
 	m_statusOffsetY = rc.top - tabRc.bottom;
 	m_statusHeight = rc.Height();
+
+	// Top row: one shared right margin, plus the gap within each
+	// horizontally-chained pair of controls, all measured from however the
+	// .rc template actually renders rather than guessed pixel constants.
+	CRect browseRc, imageEditRc, settingsRc, cancelRc, runRc, argsEditRc;
+	GetDlgItem(IDC_BTN_BROWSE)->GetWindowRect(&browseRc);
+	ScreenToClient(&browseRc);
+	GetDlgItem(IDC_EDIT_IMAGE)->GetWindowRect(&imageEditRc);
+	ScreenToClient(&imageEditRc);
+	GetDlgItem(IDC_BTN_SETTINGS)->GetWindowRect(&settingsRc);
+	ScreenToClient(&settingsRc);
+	GetDlgItem(IDC_BTN_CANCEL)->GetWindowRect(&cancelRc);
+	ScreenToClient(&cancelRc);
+	GetDlgItem(IDC_BTN_RUN)->GetWindowRect(&runRc);
+	ScreenToClient(&runRc);
+	GetDlgItem(IDC_EDIT_ARGS)->GetWindowRect(&argsEditRc);
+	ScreenToClient(&argsEditRc);
+
+	m_rightMargin = client.right - browseRc.right;
+	m_imageEditGap = browseRc.left - imageEditRc.right;
+	m_settingsCancelGap = settingsRc.left - cancelRc.right;
+	m_cancelRunGap = cancelRc.left - runRc.right;
+	m_runArgsEditGap = runRc.left - argsEditRc.right;
 }
 
 void CVol3tronDlg::LayoutControls()
 {
 	CRect client;
 	GetClientRect(&client);
-	const int margin = 7;
 
 	CWnd* pBrowse = GetDlgItem(IDC_BTN_BROWSE);
 	CWnd* pImageEdit = GetDlgItem(IDC_EDIT_IMAGE);
@@ -302,32 +325,32 @@ void CVol3tronDlg::LayoutControls()
 
 	pBrowse->GetWindowRect(&rc);
 	ScreenToClient(&rc);
-	int browseX = client.right - margin - rc.Width();
+	int browseX = client.right - m_rightMargin - rc.Width();
 	pBrowse->SetWindowPos(NULL, browseX, rc.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
 
 	pImageEdit->GetWindowRect(&rc);
 	ScreenToClient(&rc);
-	pImageEdit->SetWindowPos(NULL, 0, 0, AtLeast(20, browseX - 6 - rc.left), rc.Height(),
+	pImageEdit->SetWindowPos(NULL, 0, 0, AtLeast(20, browseX - m_imageEditGap - rc.left), rc.Height(),
 		SWP_NOMOVE | SWP_NOZORDER | SWP_NOCOPYBITS);
 
 	pSettings->GetWindowRect(&rc);
 	ScreenToClient(&rc);
-	int settingsX = client.right - margin - rc.Width();
+	int settingsX = client.right - m_rightMargin - rc.Width();
 	pSettings->SetWindowPos(NULL, settingsX, rc.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
 
 	pCancel->GetWindowRect(&rc);
 	ScreenToClient(&rc);
-	int cancelX = settingsX - 6 - rc.Width();
+	int cancelX = settingsX - m_settingsCancelGap - rc.Width();
 	pCancel->SetWindowPos(NULL, cancelX, rc.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
 
 	pRun->GetWindowRect(&rc);
 	ScreenToClient(&rc);
-	int runX = cancelX - 6 - rc.Width();
+	int runX = cancelX - m_cancelRunGap - rc.Width();
 	pRun->SetWindowPos(NULL, runX, rc.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
 
 	pArgsEdit->GetWindowRect(&rc);
 	ScreenToClient(&rc);
-	pArgsEdit->SetWindowPos(NULL, 0, 0, AtLeast(20, runX - 6 - rc.left), rc.Height(),
+	pArgsEdit->SetWindowPos(NULL, 0, 0, AtLeast(20, runX - m_runArgsEditGap - rc.left), rc.Height(),
 		SWP_NOMOVE | SWP_NOZORDER | SWP_NOCOPYBITS);
 
 	CRect tabRc;
@@ -335,7 +358,7 @@ void CVol3tronDlg::LayoutControls()
 	ScreenToClient(&tabRc);
 	int newTabBottom = client.bottom - m_bottomReserve;
 	int newTabHeight = AtLeast(60, newTabBottom - tabRc.top);
-	int newTabWidth = AtLeast(60, client.right - margin - tabRc.left);
+	int newTabWidth = AtLeast(60, client.right - m_rightMargin - tabRc.left);
 	m_tabResults.SetWindowPos(NULL, 0, 0, newTabWidth, newTabHeight, SWP_NOMOVE | SWP_NOZORDER | SWP_NOCOPYBITS);
 
 	m_tabResults.GetClientRect(&m_tabDisplayRect);
@@ -347,25 +370,25 @@ void CVol3tronDlg::LayoutControls()
 	// up correctly in the (rare) case AtLeast() clamped the tab height.
 	int actualTabBottom = tabRc.top + newTabHeight;
 
-	pHistoryLabel->SetWindowPos(NULL, 0, actualTabBottom + m_historyLabelOffsetY, 0, 0,
+	pHistoryLabel->SetWindowPos(NULL, m_historyLabelX, actualTabBottom + m_historyLabelOffsetY, 0, 0,
 		SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
 
 	pCloseTab->GetWindowRect(&rc);
 	ScreenToClient(&rc);
-	pCloseTab->SetWindowPos(NULL, client.right - margin - rc.Width(), actualTabBottom + m_closeTabOffsetY, 0, 0,
+	pCloseTab->SetWindowPos(NULL, client.right - m_rightMargin - rc.Width(), actualTabBottom + m_closeTabOffsetY, 0, 0,
 		SWP_NOSIZE | SWP_NOZORDER);
 
 	pHistoryList->GetWindowRect(&rc);
 	ScreenToClient(&rc);
 	int historyListTop = actualTabBottom + m_historyListOffsetY;
 	pHistoryList->SetWindowPos(NULL, rc.left, historyListTop,
-		AtLeast(60, client.right - margin - rc.left), m_historyListHeight, SWP_NOZORDER | SWP_NOCOPYBITS);
+		AtLeast(60, client.right - m_rightMargin - rc.left), m_historyListHeight, SWP_NOZORDER | SWP_NOCOPYBITS);
 
 	pStatus->GetWindowRect(&rc);
 	ScreenToClient(&rc);
 	int statusTop = actualTabBottom + m_statusOffsetY;
 	pStatus->SetWindowPos(NULL, rc.left, statusTop,
-		AtLeast(60, client.right - margin - rc.left), m_statusHeight, SWP_NOZORDER | SWP_NOCOPYBITS);
+		AtLeast(60, client.right - m_rightMargin - rc.left), m_statusHeight, SWP_NOZORDER | SWP_NOCOPYBITS);
 
 	// Repositioning this many siblings in one pass can leave stale pixels
 	// where a shrunk/moved control used to be, since each SetWindowPos only
