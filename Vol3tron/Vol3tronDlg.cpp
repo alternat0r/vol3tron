@@ -103,6 +103,7 @@ BEGIN_MESSAGE_MAP(CVol3tronDlg, CDialogEx)
 	ON_WM_DESTROY()
 	ON_WM_SIZE()
 	ON_WM_GETMINMAXINFO()
+	ON_WM_LBUTTONDOWN()
 	ON_BN_CLICKED(IDC_BTN_BROWSE, &CVol3tronDlg::OnBnClickedBtnBrowse)
 	ON_BN_CLICKED(IDC_BTN_RUN, &CVol3tronDlg::OnBnClickedBtnRun)
 	ON_BN_CLICKED(IDC_BTN_CANCEL, &CVol3tronDlg::OnBnClickedBtnCancel)
@@ -235,6 +236,18 @@ void CVol3tronDlg::OnGetMinMaxInfo(MINMAXINFO* lpMMI)
 	lpMMI->ptMinTrackSize.x = 800;
 	lpMMI->ptMinTrackSize.y = 600;
 	CDialogEx::OnGetMinMaxInfo(lpMMI);
+}
+
+void CVol3tronDlg::OnLButtonDown(UINT nFlags, CPoint point)
+{
+	// WM_LBUTTONDOWN only reaches the dialog itself when the click isn't
+	// over any child control, so this only fires on blank/background area -
+	// hand it to the same system move loop a real title-bar drag uses, so
+	// the window can be dragged from anywhere, not just the caption.
+	ReleaseCapture();
+	SendMessage(WM_SYSCOMMAND, SC_MOVE | HTCAPTION, 0);
+
+	CDialogEx::OnLButtonDown(nFlags, point);
 }
 
 void CVol3tronDlg::OnSize(UINT nType, int cx, int cy)

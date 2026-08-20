@@ -26,6 +26,7 @@ protected:
 	afx_msg void OnDestroy();
 	afx_msg void OnSize(UINT nType, int cx, int cy);
 	afx_msg void OnGetMinMaxInfo(MINMAXINFO* lpMMI);
+	afx_msg void OnLButtonDown(UINT nFlags, CPoint point);
 
 	afx_msg void OnBnClickedBtnBrowse();
 	afx_msg void OnBnClickedBtnRun();
