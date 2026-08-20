@@ -133,4 +133,28 @@ namespace PluginCatalog
 		static std::vector<CString> plugins(std::begin(kPlugins), std::end(kPlugins));
 		return plugins;
 	}
+
+	std::vector<CString> GetPluginsForOS(TargetOS os)
+	{
+		if (os == TargetOS::All)
+			return GetPlugins();
+
+		std::vector<CString> result;
+		for (const CString& p : GetPlugins())
+		{
+			bool isWindows = p.Left(8) == _T("windows.");
+			bool isLinux = p.Left(6) == _T("linux.");
+			bool isMac = p.Left(4) == _T("mac.");
+			bool isGeneric = !isWindows && !isLinux && !isMac;
+
+			if (isGeneric ||
+				(os == TargetOS::Windows && isWindows) ||
+				(os == TargetOS::Linux && isLinux) ||
+				(os == TargetOS::Mac && isMac))
+			{
+				result.push_back(p);
+			}
+		}
+		return result;
+	}
 }

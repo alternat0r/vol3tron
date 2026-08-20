@@ -2,6 +2,7 @@
 
 #include "SettingsDlg.h"
 #include "CsvUtil.h"
+#include "PluginCatalog.h"
 #include <vector>
 #include <memory>
 
@@ -32,6 +33,7 @@ protected:
 	afx_msg void OnBnClickedBtnSettings();
 	afx_msg void OnBnClickedBtnClosetab();
 	afx_msg void OnEnChangeEditFilter();
+	afx_msg void OnCbnSelchangeComboPlatform();
 
 	afx_msg void OnTcnSelchangeTabResults(NMHDR* pNMHDR, LRESULT* pResult);
 	afx_msg void OnNMRclickTabResults(NMHDR* pNMHDR, LRESULT* pResult);
@@ -70,6 +72,7 @@ private:
 	};
 
 	CComboBox m_comboPlugin;
+	CComboBox m_comboPlatform;
 	CTabCtrl m_tabResults;
 	CListCtrl m_listHistory;
 
@@ -91,6 +94,7 @@ private:
 
 	void LayoutControls();
 	void PopulatePluginCombo();
+	PluginCatalog::TargetOS GetSelectedPlatform() const;
 	void UpdateRunButtonsState(bool running);
 	void SetStatusText(const CString& text);
 	void BrowseForImage();

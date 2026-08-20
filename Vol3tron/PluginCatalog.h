@@ -10,5 +10,19 @@
 // Users can still type any plugin name that isn't in this list.
 namespace PluginCatalog
 {
+	enum class TargetOS
+	{
+		All,
+		Windows,
+		Linux,
+		Mac
+	};
+
 	const std::vector<CString>& GetPlugins();
+
+	// Filters GetPlugins() by the plugin name's "windows."/"linux."/"mac."
+	// prefix. Plugins with none of those prefixes (banners, yarascan, the
+	// generic renderer/layer utilities, ...) are cross-platform and are
+	// included for every platform, not just TargetOS::All.
+	std::vector<CString> GetPluginsForOS(TargetOS os);
 }

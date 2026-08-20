@@ -92,6 +92,7 @@ void CVol3tronDlg::DoDataExchange(CDataExchange* pDX)
 {
 	CDialogEx::DoDataExchange(pDX);
 	DDX_Control(pDX, IDC_COMBO_PLUGIN, m_comboPlugin);
+	DDX_Control(pDX, IDC_COMBO_PLATFORM, m_comboPlatform);
 	DDX_Control(pDX, IDC_TAB_RESULTS, m_tabResults);
 	DDX_Control(pDX, IDC_LIST_HISTORY, m_listHistory);
 }
@@ -108,6 +109,7 @@ BEGIN_MESSAGE_MAP(CVol3tronDlg, CDialogEx)
 	ON_BN_CLICKED(IDC_BTN_SETTINGS, &CVol3tronDlg::OnBnClickedBtnSettings)
 	ON_BN_CLICKED(IDC_BTN_CLOSETAB, &CVol3tronDlg::OnBnClickedBtnClosetab)
 	ON_EN_CHANGE(IDC_EDIT_FILTER, &CVol3tronDlg::OnEnChangeEditFilter)
+	ON_CBN_SELCHANGE(IDC_COMBO_PLATFORM, &CVol3tronDlg::OnCbnSelchangeComboPlatform)
 	ON_NOTIFY(TCN_SELCHANGE, IDC_TAB_RESULTS, &CVol3tronDlg::OnTcnSelchangeTabResults)
 	ON_NOTIFY(NM_RCLICK, IDC_TAB_RESULTS, &CVol3tronDlg::OnNMRclickTabResults)
 	ON_NOTIFY(NM_DBLCLK, IDC_LIST_HISTORY, &CVol3tronDlg::OnNMDblclkListHistory)
@@ -135,6 +137,13 @@ BOOL CVol3tronDlg::OnInitDialog()
 	SetIcon(m_hIcon, FALSE);
 
 	m_appSettings.Load();
+
+	m_comboPlatform.AddString(_T("All Platforms"));
+	m_comboPlatform.AddString(_T("Windows"));
+	m_comboPlatform.AddString(_T("Linux"));
+	m_comboPlatform.AddString(_T("macOS"));
+	m_comboPlatform.SetCurSel(0);
+
 	PopulatePluginCombo();
 
 	m_listHistory.SetExtendedStyle(LVS_EX_FULLROWSELECT | LVS_EX_GRIDLINES);
@@ -156,8 +165,26 @@ BOOL CVol3tronDlg::OnInitDialog()
 
 void CVol3tronDlg::PopulatePluginCombo()
 {
-	for (const CString& plugin : PluginCatalog::GetPlugins())
+	m_comboPlugin.ResetContent();
+	for (const CString& plugin : PluginCatalog::GetPluginsForOS(GetSelectedPlatform()))
 		m_comboPlugin.AddString(plugin);
+}
+
+PluginCatalog::TargetOS CVol3tronDlg::GetSelectedPlatform() const
+{
+	switch (m_comboPlatform.GetCurSel())
+	{
+	case 1: return PluginCatalog::TargetOS::Windows;
+	case 2: return PluginCatalog::TargetOS::Linux;
+	case 3: return PluginCatalog::TargetOS::Mac;
+	default: return PluginCatalog::TargetOS::All;
+	}
+}
+
+void CVol3tronDlg::OnCbnSelchangeComboPlatform()
+{
+	PopulatePluginCombo();
+	m_comboPlugin.SetWindowText(_T(""));
 }
 
 void CVol3tronDlg::OnPaint()
@@ -204,7 +231,7 @@ void CVol3tronDlg::OnDestroy()
 void CVol3tronDlg::OnGetMinMaxInfo(MINMAXINFO* lpMMI)
 {
 	lpMMI->ptMinTrackSize.x = 620;
-	lpMMI->ptMinTrackSize.y = 430;
+	lpMMI->ptMinTrackSize.y = 449;
 	CDialogEx::OnGetMinMaxInfo(lpMMI);
 }
 
