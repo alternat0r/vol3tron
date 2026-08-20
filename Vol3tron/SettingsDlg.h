@@ -12,6 +12,8 @@ struct AppSettings
 	CString symbolPath;                // optional, passed as -s
 	CString extraGlobalArgs;           // inserted before the plugin name on every run
 
+	CString pluginCatalogUrl;          // default URL for Tools > Manage Plugins > Browse Catalog
+
 	void Load();
 	void Save() const;
 };
@@ -44,5 +46,6 @@ protected:
 	CString m_volScriptPath;
 	CString m_symbolPath;
 	CString m_extraGlobalArgs;
+	CString m_pluginCatalogUrl;
 	int m_invocationMode; // 0 = vol executable, 1 = python.exe + vol.py
 };

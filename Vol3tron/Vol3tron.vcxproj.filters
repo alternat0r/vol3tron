@@ -25,6 +25,11 @@
     <ClInclude Include="ProcessRunner.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="CsvUtil.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="PluginCatalog.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="JsonUtil.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="HttpDownloader.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="PluginStore.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="PluginManagerDlg.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="PluginCatalogDlg.h"><Filter>Header Files</Filter></ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="pch.cpp"><Filter>Source Files</Filter></ClCompile>
@@ -34,6 +39,11 @@
     <ClCompile Include="ProcessRunner.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="CsvUtil.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="PluginCatalog.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="JsonUtil.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="HttpDownloader.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="PluginStore.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="PluginManagerDlg.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="PluginCatalogDlg.cpp"><Filter>Source Files</Filter></ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Vol3tron.rc"><Filter>Resource Files</Filter></ResourceCompile>

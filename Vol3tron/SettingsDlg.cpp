@@ -12,6 +12,7 @@ void AppSettings::Load()
 	volScriptPath = app->GetProfileString(_T("Settings"), _T("VolScriptPath"), _T(""));
 	symbolPath = app->GetProfileString(_T("Settings"), _T("SymbolPath"), _T(""));
 	extraGlobalArgs = app->GetProfileString(_T("Settings"), _T("ExtraGlobalArgs"), _T(""));
+	pluginCatalogUrl = app->GetProfileString(_T("Settings"), _T("PluginCatalogUrl"), _T(""));
 }
 
 void AppSettings::Save() const
@@ -23,6 +24,7 @@ void AppSettings::Save() const
 	app->WriteProfileString(_T("Settings"), _T("VolScriptPath"), volScriptPath);
 	app->WriteProfileString(_T("Settings"), _T("SymbolPath"), symbolPath);
 	app->WriteProfileString(_T("Settings"), _T("ExtraGlobalArgs"), extraGlobalArgs);
+	app->WriteProfileString(_T("Settings"), _T("PluginCatalogUrl"), pluginCatalogUrl);
 }
 
 CSettingsDlg::CSettingsDlg(CWnd* pParent /*=nullptr*/)
@@ -39,6 +41,7 @@ void CSettingsDlg::DoDataExchange(CDataExchange* pDX)
 	DDX_Text(pDX, IDC_EDIT_VOLSCRIPT, m_volScriptPath);
 	DDX_Text(pDX, IDC_EDIT_SYMBOLPATH, m_symbolPath);
 	DDX_Text(pDX, IDC_EDIT_EXTRAGLOBALARGS, m_extraGlobalArgs);
+	DDX_Text(pDX, IDC_EDIT_CATALOG_URL, m_pluginCatalogUrl);
 	DDX_Radio(pDX, IDC_RADIO_VOLEXE, m_invocationMode);
 }
 
@@ -56,6 +59,7 @@ BOOL CSettingsDlg::OnInitDialog()
 	m_volScriptPath = m_settings.volScriptPath;
 	m_symbolPath = m_settings.symbolPath;
 	m_extraGlobalArgs = m_settings.extraGlobalArgs;
+	m_pluginCatalogUrl = m_settings.pluginCatalogUrl;
 	m_invocationMode = m_settings.useVolExecutable ? 0 : 1;
 
 	CDialogEx::OnInitDialog();
@@ -72,6 +76,7 @@ void CSettingsDlg::OnOK()
 	m_settings.volScriptPath = m_volScriptPath;
 	m_settings.symbolPath = m_symbolPath;
 	m_settings.extraGlobalArgs = m_extraGlobalArgs;
+	m_settings.pluginCatalogUrl = m_pluginCatalogUrl;
 	m_settings.useVolExecutable = (m_invocationMode == 0);
 
 	CDialogEx::OnOK();

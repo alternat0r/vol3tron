@@ -116,6 +116,11 @@
     <ClInclude Include="ProcessRunner.h" />
     <ClInclude Include="CsvUtil.h" />
     <ClInclude Include="PluginCatalog.h" />
+    <ClInclude Include="JsonUtil.h" />
+    <ClInclude Include="HttpDownloader.h" />
+    <ClInclude Include="PluginStore.h" />
+    <ClInclude Include="PluginManagerDlg.h" />
+    <ClInclude Include="PluginCatalogDlg.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="pch.cpp">
@@ -127,6 +132,11 @@
     <ClCompile Include="ProcessRunner.cpp" />
     <ClCompile Include="CsvUtil.cpp" />
     <ClCompile Include="PluginCatalog.cpp" />
+    <ClCompile Include="JsonUtil.cpp" />
+    <ClCompile Include="HttpDownloader.cpp" />
+    <ClCompile Include="PluginStore.cpp" />
+    <ClCompile Include="PluginManagerDlg.cpp" />
+    <ClCompile Include="PluginCatalogDlg.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Vol3tron.rc" />

@@ -8,6 +8,8 @@
 #define IDD_VOL3TRON_DIALOG            102
 #define IDD_ABOUTBOX                    103
 #define IDD_SETTINGS_DIALOG             104
+#define IDD_PLUGIN_MANAGER_DIALOG       105
+#define IDD_PLUGIN_CATALOG_DIALOG       106
 
 #define IDR_MAINMENU                    200
 #define IDR_TAB_CONTEXTMENU              201
@@ -46,6 +48,23 @@
 #define IDC_EDIT_EXTRAGLOBALARGS        1111
 #define IDC_STATIC_SYM_LABEL            1112
 #define IDC_STATIC_EXTRA_LABEL          1113
+#define IDC_EDIT_CATALOG_URL            1114
+#define IDC_STATIC_CATALOG_URL_LABEL    1115
+
+// Plugin Manager dialog controls
+#define IDC_LIST_PLUGINS                1200
+#define IDC_BTN_BROWSE_CATALOG          1201
+#define IDC_BTN_IMPORT_LOCAL            1202
+#define IDC_BTN_REMOVE_PLUGIN           1203
+#define IDC_STATIC_PLUGIN_INFO          1204
+#define IDC_STATIC_PLUGINS_DIR          1205
+
+// Plugin Catalog dialog controls
+#define IDC_LIST_CATALOG                1250
+#define IDC_BTN_INSTALL_SELECTED        1251
+#define IDC_STATIC_CATALOG_STATUS       1252
+#define IDC_EDIT_CATALOG_FETCH_URL      1253
+#define IDC_BTN_FETCH_CATALOG           1254
 
 // Commands
 #define ID_FILE_OPENIMAGE              32771
@@ -56,12 +75,13 @@
 #define ID_VIEW_CLEARHISTORY           32776
 #define ID_SETTINGS_OPEN               32777
 #define ID_TAB_CLOSE                   32778
+#define ID_TOOLS_PLUGINS               32779
 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE       205
-#define _APS_NEXT_COMMAND_VALUE        32779
-#define _APS_NEXT_CONTROL_VALUE        1114
+#define _APS_NEXT_RESOURCE_VALUE       207
+#define _APS_NEXT_COMMAND_VALUE        32780
+#define _APS_NEXT_CONTROL_VALUE        1255
 #define _APS_NEXT_SYMED_VALUE          110
 #endif
 #endif

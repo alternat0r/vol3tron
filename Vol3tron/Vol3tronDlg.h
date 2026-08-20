@@ -45,6 +45,7 @@ protected:
 	afx_msg void OnRunCancel();
 	afx_msg void OnViewClearhistory();
 	afx_msg void OnSettingsOpen();
+	afx_msg void OnToolsPlugins();
 	afx_msg void OnAppAbout();
 	afx_msg void OnAppExit();
 	afx_msg void OnTabClose();

@@ -5,6 +5,8 @@
 #include "Vol3tronDlg.h"
 #include "ProcessRunner.h"
 #include "PluginCatalog.h"
+#include "PluginManagerDlg.h"
+#include "PluginStore.h"
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -117,6 +119,7 @@ BEGIN_MESSAGE_MAP(CVol3tronDlg, CDialogEx)
 	ON_COMMAND(ID_RUN_CANCEL, &CVol3tronDlg::OnRunCancel)
 	ON_COMMAND(ID_VIEW_CLEARHISTORY, &CVol3tronDlg::OnViewClearhistory)
 	ON_COMMAND(ID_SETTINGS_OPEN, &CVol3tronDlg::OnSettingsOpen)
+	ON_COMMAND(ID_TOOLS_PLUGINS, &CVol3tronDlg::OnToolsPlugins)
 	ON_COMMAND(ID_APP_ABOUT, &CVol3tronDlg::OnAppAbout)
 	ON_COMMAND(ID_APP_EXIT, &CVol3tronDlg::OnAppExit)
 	ON_COMMAND(ID_TAB_CLOSE, &CVol3tronDlg::OnTabClose)
@@ -344,6 +347,18 @@ CString CVol3tronDlg::BuildCommandLine(const CString& plugin, const CString& ext
 	{
 		CString piece;
 		piece.Format(_T(" -s \"%s\""), (LPCTSTR)m_appSettings.symbolPath);
+		cmd += piece;
+	}
+
+	// Enabled third-party plugins live in per-plugin folders under the
+	// plugin store; Volatility scans each one recursively via -p. Loaded
+	// fresh on every run so a change made in the Plugin Manager takes
+	// effect immediately, without needing to restart Vol3tron.
+	CString pluginDirs = PluginStore::BuildEnabledPluginDirsArg(PluginStore::LoadManifest());
+	if (!pluginDirs.IsEmpty())
+	{
+		CString piece;
+		piece.Format(_T(" -p \"%s\""), (LPCTSTR)pluginDirs);
 		cmd += piece;
 	}
 
@@ -799,6 +814,13 @@ void CVol3tronDlg::OnSettingsOpen()
 		m_appSettings = dlg.m_settings;
 		m_appSettings.Save();
 	}
+}
+
+void CVol3tronDlg::OnToolsPlugins()
+{
+	CPluginManagerDlg dlg(this);
+	dlg.m_pluginCatalogUrl = m_appSettings.pluginCatalogUrl;
+	dlg.DoModal();
 }
 
 void CVol3tronDlg::OnAppAbout()

@@ -30,6 +30,17 @@ You need Volatility 3 available somewhere, either:
 
 Then: pick a memory image, pick or type a plugin name (e.g. `windows.pslist.PsList`), and click Run. Results land in a new tab as a sortable grid; the filter box does a live substring search across all columns; right-click a tab (or the Close Tab button) to close it; the History panel keeps every run for the session and double-clicking a row jumps back to that run's tab if it's still open. Use File > Export to write the current tab (or all open tabs) to CSV.
 
+## Third-party plugins
+
+Tools > Manage Plugins opens a manager for third-party Volatility 3 plugins, kept separate from Volatility's own built-ins:
+
+- **Import Local File...** copies a `.py` plugin you already have into Vol3tron's plugin store (`%LOCALAPPDATA%\Vol3tron\Plugins`).
+- **Browse Catalog...** fetches a JSON plugin catalog from a URL (see `plugin-catalog/` in this repo) and lets you install an entry from it. The default catalog URL is set in Settings.
+- Every install — local or catalog — lands **disabled**. Checking a catalog-sourced plugin's box shows a warning with its source URL and SHA-256 fingerprint before it's allowed to run; Volatility executes plugin code with your privileges, so only enable ones you trust. Catalog downloads are also checked against the hash recorded when the catalog was built, and you're warned if it doesn't match (the upstream file changed since then).
+- Enabled plugins are passed to Volatility via `-p`, rebuilt fresh on every run.
+
+`plugin-catalog/catalog.json` in this repo is a real, hand-curated, hash-verified starter catalog (13 plugins pulled from `volatilityfoundation/community3`, `daddycocoaman/volplugins`, `Immersive-Labs-Sec/volatility_plugins`, and `forensicxlab/volatility3_plugins`); see `plugin-catalog/README.md` for the schema and how to regenerate it. Once this repo is on GitHub, point Settings' "Plugin catalog URL" at its raw URL, or paste any other URL serving the same JSON shape directly into the catalog browser.
+
 ## Notes
 
 - Volatility's own progress/log output goes to stderr and isn't parsed; only the `-r csv` stdout stream is read. A non-zero exit code or launch failure shows the plugin's stderr in a message box.
