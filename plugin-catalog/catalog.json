@@ -1,0 +1,268 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-08-20T13:07:04Z",
+  "plugins": [
+    {
+      "id": "daddycocoaman-dumpcerts",
+      "plugin_name": "dumpcerts.Dumpcerts",
+      "title": "Dumpcerts",
+      "description": "Extracts RSA certificates and PKCS#8 keys by scanning ASN.1 structures in process memory.",
+      "os": [
+        "windows"
+      ],
+      "author": "Leron Gray (daddycocoaman)",
+      "source_repo": "https://github.com/daddycocoaman/volplugins",
+      "homepage": null,
+      "files": [
+        {
+          "path": "dumpcerts.py",
+          "url": "https://raw.githubusercontent.com/daddycocoaman/volplugins/main/plugins/dumpcerts.py",
+          "size": 12309,
+          "sha256": "d068c70a3f527d9467f187b05f3132385e8db6839a18480bf071fd6360e2f1e0"
+        }
+      ]
+    },
+    {
+      "id": "daddycocoaman-pypykatz",
+      "plugin_name": "pypykatz.Pypykatz",
+      "title": "Pypykatz",
+      "description": "Mimikatz-style credential extraction from memory, adapted from the pypykatz project.",
+      "os": [
+        "windows"
+      ],
+      "author": "Leron Gray (daddycocoaman)",
+      "source_repo": "https://github.com/daddycocoaman/volplugins",
+      "homepage": "https://github.com/skelsec/pypykatz",
+      "files": [
+        {
+          "path": "pypykatz.py",
+          "url": "https://raw.githubusercontent.com/daddycocoaman/volplugins/main/plugins/pypykatz.py",
+          "size": 1195,
+          "sha256": "35b004d44fdaa7a8ec20fad56b9011c88ca80e83da1f54f706daa518c6e06659"
+        }
+      ]
+    },
+    {
+      "id": "daddycocoaman-symcrypt",
+      "plugin_name": "symcrypt.Symcrypt",
+      "title": "Symcrypt",
+      "description": "Extracts SymCrypt-related cryptographic structures from process memory.",
+      "os": [
+        "windows"
+      ],
+      "author": "Leron Gray (daddycocoaman)",
+      "source_repo": "https://github.com/daddycocoaman/volplugins",
+      "homepage": null,
+      "files": [
+        {
+          "path": "symcrypt.py",
+          "url": "https://raw.githubusercontent.com/daddycocoaman/volplugins/main/plugins/symcrypt.py",
+          "size": 14669,
+          "sha256": "56671bb8fb5a66ce18e46ea866a10da3434c75e581c96f5a3e76026498b68398"
+        }
+      ]
+    },
+    {
+      "id": "immersivelabs-cobaltstrike",
+      "plugin_name": "cobaltstrike.Cobaltstrike",
+      "title": "Cobalt Strike Config Extractor",
+      "description": "Scans process memory for Cobalt Strike beacon configuration blocks and extracts key fields (C2, sleep/jitter, pipe name, etc.).",
+      "os": [
+        "windows"
+      ],
+      "author": "Immersive Labs",
+      "source_repo": "https://github.com/Immersive-Labs-Sec/volatility_plugins",
+      "homepage": null,
+      "files": [
+        {
+          "path": "cobaltstrike.py",
+          "url": "https://raw.githubusercontent.com/Immersive-Labs-Sec/volatility_plugins/main/cobaltstrike/cobaltstrike.py",
+          "size": 10958,
+          "sha256": "0d333427513cbd9817a81f82fc6b0e06ae2f8fbd1d1120fa8a889d111f61e879"
+        }
+      ]
+    },
+    {
+      "id": "immersivelabs-richheader",
+      "plugin_name": "richheader.Richheader",
+      "title": "PE Rich Header Extractor",
+      "description": "Extracts the PE Rich Header from process memory, useful for toolchain fingerprinting of loaded binaries.",
+      "os": [
+        "windows"
+      ],
+      "author": "Immersive Labs",
+      "source_repo": "https://github.com/Immersive-Labs-Sec/volatility_plugins",
+      "homepage": null,
+      "files": [
+        {
+          "path": "richheader.py",
+          "url": "https://raw.githubusercontent.com/Immersive-Labs-Sec/volatility_plugins/main/richheader/richheader.py",
+          "size": 6321,
+          "sha256": "3be8347582e506f2b27e96a112886f334d68d577c6605de990e1dbdeb4da83d1"
+        }
+      ]
+    },
+    {
+      "id": "forensicxlab-anydesk",
+      "plugin_name": "anydesk.Anydesk",
+      "title": "AnyDesk Trace Parser",
+      "description": "Scans, extracts and parses Windows AnyDesk trace files from memory.",
+      "os": [
+        "windows"
+      ],
+      "author": "forensicxlab",
+      "source_repo": "https://github.com/forensicxlab/volatility3_plugins",
+      "homepage": "https://www.forensicxlab.com/posts/anydesk/",
+      "files": [
+        {
+          "path": "anydesk.py",
+          "url": "https://raw.githubusercontent.com/forensicxlab/volatility3_plugins/main/anydesk.py",
+          "size": 5663,
+          "sha256": "3752059f253fccfc54d4a4523cfb0cc487ad210df7c78cd42a7b9447a8fd6d17"
+        }
+      ]
+    },
+    {
+      "id": "forensicxlab-inodes",
+      "plugin_name": "inodes.Inodes",
+      "title": "Inodes",
+      "description": "Extracts inode metadata for each open file, a pushed-further version of the lsof plugin.",
+      "os": [
+        "linux"
+      ],
+      "author": "forensicxlab",
+      "source_repo": "https://github.com/forensicxlab/volatility3_plugins",
+      "homepage": "https://www.forensicxlab.com/posts/inodes/",
+      "files": [
+        {
+          "path": "inodes.py",
+          "url": "https://raw.githubusercontent.com/forensicxlab/volatility3_plugins/main/inodes.py",
+          "size": 5185,
+          "sha256": "bc4cc1c0ed97867154bd00e21fed39c32e65b8fb495f953b45296aa2d5f791c7"
+        }
+      ]
+    },
+    {
+      "id": "forensicxlab-keepass",
+      "plugin_name": "keepass.Keepass",
+      "title": "KeePass Master Password Recovery",
+      "description": "Scans the KeePass process for potential master password recovery following CVE-2023-32784.",
+      "os": [
+        "windows"
+      ],
+      "author": "forensicxlab",
+      "source_repo": "https://github.com/forensicxlab/volatility3_plugins",
+      "homepage": "https://www.forensicxlab.com/posts/keepass/",
+      "files": [
+        {
+          "path": "keepass.py",
+          "url": "https://raw.githubusercontent.com/forensicxlab/volatility3_plugins/main/keepass.py",
+          "size": 5066,
+          "sha256": "fe6462355e59991f5d07ca4bc9ba55f139f976f851f4ca6441fc252c56db55aa"
+        }
+      ]
+    },
+    {
+      "id": "forensicxlab-prefetch",
+      "plugin_name": "prefetch.Prefetch",
+      "title": "Prefetch Parser",
+      "description": "Scans, extracts and parses Windows Prefetch files from memory, covering Windows XP through 11.",
+      "os": [
+        "windows"
+      ],
+      "author": "forensicxlab",
+      "source_repo": "https://github.com/forensicxlab/volatility3_plugins",
+      "homepage": "https://www.forensicxlab.com/posts/prefetch/",
+      "files": [
+        {
+          "path": "prefetch.py",
+          "url": "https://raw.githubusercontent.com/forensicxlab/volatility3_plugins/main/prefetch.py",
+          "size": 17217,
+          "sha256": "68639654600d2cbbf5ed4e2e91e529f4e1049926a88320ba1e2ad289b2293c83"
+        }
+      ]
+    },
+    {
+      "id": "stelte-evtx",
+      "plugin_name": "evtx.Evtx",
+      "title": "EVTX Record Scanner",
+      "description": "Scans and parses Windows Event Log (.evtx) records recovered from memory.",
+      "os": [
+        "windows"
+      ],
+      "author": "Stelte (Volatility plugin contest submission)",
+      "source_repo": "https://github.com/volatilityfoundation/community3",
+      "homepage": null,
+      "files": [
+        {
+          "path": "evtx.py",
+          "url": "https://raw.githubusercontent.com/volatilityfoundation/community3/master/Stelte_Evtx/evtx.py",
+          "size": 15277,
+          "sha256": "0e009f0a0d300239128171b6c462652388e7986e74b018871be76811744164bc"
+        }
+      ]
+    },
+    {
+      "id": "silva-multiyara",
+      "plugin_name": "multiyara.MultiYara",
+      "title": "Multi-YARA Scanner",
+      "description": "Runs curated third-party YARA rule sets (with optional auto-clone/pull of external rule repositories) against a memory image.",
+      "os": [
+        "windows",
+        "linux",
+        "mac"
+      ],
+      "author": "Silva (Volatility plugin contest submission)",
+      "source_repo": "https://github.com/volatilityfoundation/community3",
+      "homepage": null,
+      "files": [
+        {
+          "path": "multiyara.py",
+          "url": "https://raw.githubusercontent.com/volatilityfoundation/community3/master/Silva_Multi_Yara/multiyara.py",
+          "size": 7223,
+          "sha256": "9ce8e0d33731efd4f0d6187580cbd3f7d5b8a8d02e6e0b68b30ae51fd8ffb194"
+        }
+      ]
+    },
+    {
+      "id": "sheffer-docker",
+      "plugin_name": "docker.Docker",
+      "title": "Docker Container Forensics",
+      "description": "Linux-namespace-aware Docker container forensics plugin: enumerates containers and their processes/mounts/network config from a host memory image.",
+      "os": [
+        "linux"
+      ],
+      "author": "Sheffer & Shaked (Volatility plugin contest submission)",
+      "source_repo": "https://github.com/volatilityfoundation/community3",
+      "homepage": null,
+      "files": [
+        {
+          "path": "docker.py",
+          "url": "https://raw.githubusercontent.com/volatilityfoundation/community3/master/Sheffer_Shaked_Docker/plugins/docker.py",
+          "size": 28292,
+          "sha256": "0af9c778570e3fc31387a10a3a411a1c5288b411ca70783fd6d398198d6b54e7"
+        }
+      ]
+    },
+    {
+      "id": "moreira-mountinfo",
+      "plugin_name": "mountinfo.Mountinfo",
+      "title": "Mountinfo",
+      "description": "Reconstructs each Linux process's mount namespace from /proc/<pid>/mountinfo-equivalent kernel structures in memory.",
+      "os": [
+        "linux"
+      ],
+      "author": "Moreira (Volatility plugin contest submission)",
+      "source_repo": "https://github.com/volatilityfoundation/community3",
+      "homepage": null,
+      "files": [
+        {
+          "path": "mountinfo.py",
+          "url": "https://raw.githubusercontent.com/volatilityfoundation/community3/master/Moreira_Mountinfo/vol3_mountinfo_plugin_files/volatility/framework/plugins/linux/mountinfo.py",
+          "size": 9177,
+          "sha256": "eca938f82aaa45b908b932e727e57f5bc43e40f6bb71b0af2c0e6df0cc567c51"
+        }
+      ]
+    }
+  ]
+}
