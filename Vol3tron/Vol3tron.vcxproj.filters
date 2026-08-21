@@ -39,6 +39,8 @@
     <ClInclude Include="LogoCtrl.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="PlaceholderEditCtrl.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="ResultCache.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="ZipUtil.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="BatchRunDlg.h"><Filter>Header Files</Filter></ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="pch.cpp"><Filter>Source Files</Filter></ClCompile>
@@ -61,6 +63,8 @@
     <ClCompile Include="LogoCtrl.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="PlaceholderEditCtrl.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="ResultCache.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="ZipUtil.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="BatchRunDlg.cpp"><Filter>Source Files</Filter></ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Vol3tron.rc"><Filter>Resource Files</Filter></ResourceCompile>

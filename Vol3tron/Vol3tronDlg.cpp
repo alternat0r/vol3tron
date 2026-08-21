@@ -18,6 +18,7 @@
 #include "HttpDownloader.h"
 #include "JsonUtil.h"
 #include "ResultCache.h"
+#include "BatchRunDlg.h"
 #pragma comment(lib, "shell32.lib")
 #pragma comment(lib, "uxtheme.lib")
 
@@ -354,6 +355,8 @@ BEGIN_MESSAGE_MAP(CVol3tronDlg, CDialogEx)
 	ON_COMMAND(ID_APP_EXIT, &CVol3tronDlg::OnAppExit)
 	ON_COMMAND(ID_TAB_CLOSE, &CVol3tronDlg::OnTabClose)
 	ON_COMMAND(ID_HELP_CHECKFORUPDATES, &CVol3tronDlg::OnHelpCheckforupdates)
+	ON_COMMAND(ID_HELP_VISITGITHUB, &CVol3tronDlg::OnHelpVisitgithub)
+	ON_COMMAND(ID_RUN_RUNALLZIP, &CVol3tronDlg::OnRunRunallzip)
 	ON_COMMAND(ID_TOOLS_CLEARCACHE, &CVol3tronDlg::OnToolsClearcache)
 	ON_COMMAND_RANGE(ID_FILE_RECENT_BASE, ID_FILE_RECENT_BASE + ID_FILE_RECENT_MAX_COUNT - 1, &CVol3tronDlg::OnRecentImage)
 	ON_MESSAGE(CProcessRunner::WM_RUN_COMPLETE, &CVol3tronDlg::OnRunComplete)
@@ -1171,6 +1174,51 @@ void CVol3tronDlg::OnRunRunplugin()
 	StartRun(runId, plugin, extraArgs, cmd);
 }
 
+void CVol3tronDlg::OnRunRunallzip()
+{
+	if (m_activeRunId != 0)
+	{
+		AfxMessageBox(_T("A plugin is already running. Cancel it first."));
+		return;
+	}
+
+	if (m_imagePath.IsEmpty())
+	{
+		AfxMessageBox(_T("Choose a memory image first."));
+		return;
+	}
+
+	// Dump-oriented plugins have no per-run place to pick a PID or output
+	// folder in a batch context, and would otherwise silently write files
+	// into whatever the default dump directory happens to be - left out
+	// here the same way ResultCache excludes them, on purpose.
+	std::vector<CString> plugins;
+	for (const CString& p : PluginCatalog::GetPluginsForOS(GetSelectedPlatform()))
+	{
+		CString lower = p;
+		lower.MakeLower();
+		if (lower.Find(_T("dump")) < 0)
+			plugins.push_back(p);
+	}
+
+	if (plugins.empty())
+	{
+		AfxMessageBox(_T("No relevant plugins found for the selected platform."));
+		return;
+	}
+
+	CString msg;
+	msg.Format(_T("Run all %d relevant plugins against this image, one at a time?\r\n\r\n")
+		_T("This can take a while for a large image. Plugins that dump files are skipped here - ")
+		_T("use a result row's right-click \"Dump Process\" for those instead."),
+		static_cast<int>(plugins.size()));
+	if (AfxMessageBox(msg, MB_YESNO | MB_ICONQUESTION) != IDYES)
+		return;
+
+	CBatchRunDlg dlg(this, plugins, this);
+	dlg.DoModal();
+}
+
 void CVol3tronDlg::StartRun(int runId, const CString& plugin, const CString& extraArgs, const CString& cmd)
 {
 	m_pendingImagePath = m_imagePath;
@@ -1980,6 +2028,16 @@ void CVol3tronDlg::HandleUpdateCheckResult(const CHttpDownloader::Result& result
 void CVol3tronDlg::OnHelpCheckforupdates()
 {
 	StartUpdateCheck(false);
+}
+
+void CVol3tronDlg::OnHelpVisitgithub()
+{
+	if (!SystemInfoUtil::HasInternetConnection())
+	{
+		AfxMessageBox(_T("No internet connection detected. Check your connection and try again."), MB_ICONWARNING);
+		return;
+	}
+	ShellExecute(m_hWnd, _T("open"), _T("https://github.com/alternat0r/vol3tron"), NULL, NULL, SW_SHOWNORMAL);
 }
 
 void CVol3tronDlg::OnAppAbout()

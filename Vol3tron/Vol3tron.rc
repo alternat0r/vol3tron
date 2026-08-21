@@ -90,6 +90,8 @@ BEGIN
     BEGIN
         MENUITEM "&Run Plugin",                 ID_RUN_RUNPLUGIN
         MENUITEM "&Cancel Run",                 ID_RUN_CANCEL
+        MENUITEM SEPARATOR
+        MENUITEM "Run &All Plugins && Zip...",  ID_RUN_RUNALLZIP
     END
     POPUP "&View"
     BEGIN
@@ -105,6 +107,7 @@ BEGIN
     POPUP "&Help"
     BEGIN
         MENUITEM "Check for &Updates...",       ID_HELP_CHECKFORUPDATES
+        MENUITEM "Visit &GitHub Page",          ID_HELP_VISITGITHUB
         MENUITEM SEPARATOR
         MENUITEM "&About Vol3tron...",          ID_APP_ABOUT
     END
@@ -158,46 +161,50 @@ BEGIN
     CONTROL         "", IDC_PROGRESS_RUN, "msctls_progress32", PBS_MARQUEE | WS_BORDER, 497, 471, 116, 14
 END
 
-IDD_SETTINGS_DIALOG DIALOGEX 0, 0, 460, 286
+IDD_SETTINGS_DIALOG DIALOGEX 0, 0, 460, 358
 STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Vol3tron Settings"
 FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    AUTORADIOBUTTON "&Use vol launcher (vol.exe, installed via pip):", IDC_RADIO_VOLEXE, 7, 12, 220, 10, WS_GROUP
-    EDITTEXT        IDC_EDIT_VOLEXE, 230, 10, 156, 14, ES_AUTOHSCROLL
-    PUSHBUTTON      "&Browse...", IDC_BTN_BROWSE_VOLEXE, 392, 10, 60, 14
+    GROUPBOX        "Volatility Invocation", IDC_STATIC, 7, 7, 446, 89
+    AUTORADIOBUTTON "&Use vol launcher (vol.exe, installed via pip):", IDC_RADIO_VOLEXE, 16, 20, 220, 10, WS_GROUP
+    EDITTEXT        IDC_EDIT_VOLEXE, 230, 18, 150, 14, ES_AUTOHSCROLL
+    PUSHBUTTON      "&Browse...", IDC_BTN_BROWSE_VOLEXE, 388, 18, 57, 14
 
-    AUTORADIOBUTTON "Use &python.exe with a vol.py script:", IDC_RADIO_SCRIPT, 7, 32, 220, 10
-    LTEXT           "python.exe:", IDC_STATIC_SCRIPT_PY_LABEL, 20, 48, 60, 8
-    EDITTEXT        IDC_EDIT_SCRIPT_PYTHON, 84, 46, 246, 14, ES_AUTOHSCROLL
-    PUSHBUTTON      "Browse...", IDC_BTN_BROWSE_SCRIPT_PYTHON, 334, 46, 60, 14
-    LTEXT           "vol.py:", IDC_STATIC, 20, 66, 60, 8
-    EDITTEXT        IDC_EDIT_VOLSCRIPT, 84, 64, 246, 14, ES_AUTOHSCROLL
-    PUSHBUTTON      "Browse...", IDC_BTN_BROWSE_VOLSCRIPT, 334, 64, 60, 14
+    AUTORADIOBUTTON "Use &python.exe with a vol.py script:", IDC_RADIO_SCRIPT, 16, 38, 220, 10
+    LTEXT           "python.exe:", IDC_STATIC_SCRIPT_PY_LABEL, 28, 56, 55, 8
+    EDITTEXT        IDC_EDIT_SCRIPT_PYTHON, 88, 54, 242, 14, ES_AUTOHSCROLL
+    PUSHBUTTON      "Browse...", IDC_BTN_BROWSE_SCRIPT_PYTHON, 336, 54, 57, 14
+    LTEXT           "vol.py:", IDC_STATIC, 28, 74, 55, 8
+    EDITTEXT        IDC_EDIT_VOLSCRIPT, 88, 72, 242, 14, ES_AUTOHSCROLL
+    PUSHBUTTON      "Browse...", IDC_BTN_BROWSE_VOLSCRIPT, 336, 72, 57, 14
 
-    LTEXT           "Symbol table path (optional):", IDC_STATIC_SYM_LABEL, 7, 90, 120, 8
-    EDITTEXT        IDC_EDIT_SYMBOLPATH, 132, 88, 254, 14, ES_AUTOHSCROLL
-    PUSHBUTTON      "Browse...", IDC_BTN_BROWSE_SYMBOLPATH, 392, 88, 60, 14
+    GROUPBOX        "Paths && Arguments", IDC_STATIC, 7, 104, 446, 93
+    LTEXT           "Symbol table path (optional):", IDC_STATIC_SYM_LABEL, 16, 117, 120, 8
+    EDITTEXT        IDC_EDIT_SYMBOLPATH, 140, 115, 246, 14, ES_AUTOHSCROLL
+    PUSHBUTTON      "Browse...", IDC_BTN_BROWSE_SYMBOLPATH, 388, 115, 57, 14
 
-    LTEXT           "Dumped file output directory:", IDC_STATIC_DUMPDIR_LABEL, 7, 110, 120, 8
-    EDITTEXT        IDC_EDIT_DUMPDIR, 132, 108, 254, 14, ES_AUTOHSCROLL
-    PUSHBUTTON      "Browse...", IDC_BTN_BROWSE_DUMPDIR, 392, 108, 60, 14
+    LTEXT           "Dumped file output directory:", IDC_STATIC_DUMPDIR_LABEL, 16, 135, 120, 8
+    EDITTEXT        IDC_EDIT_DUMPDIR, 140, 133, 246, 14, ES_AUTOHSCROLL
+    PUSHBUTTON      "Browse...", IDC_BTN_BROWSE_DUMPDIR, 388, 133, 57, 14
 
-    LTEXT           "Extra global arguments:", IDC_STATIC_EXTRA_LABEL, 7, 130, 120, 8
-    EDITTEXT        IDC_EDIT_EXTRAGLOBALARGS, 132, 128, 320, 14, ES_AUTOHSCROLL
+    LTEXT           "Extra global arguments:", IDC_STATIC_EXTRA_LABEL, 16, 153, 120, 8
+    EDITTEXT        IDC_EDIT_EXTRAGLOBALARGS, 140, 151, 305, 14, ES_AUTOHSCROLL
 
-    LTEXT           "Global arguments are inserted before the plugin name on every run (e.g. -vvv). Symbol table path is passed as -s. Plugins that dump files (dumpfiles, procdump, moddump, ...) write into their own timestamped subfolder under the dump directory, passed as -o.", IDC_STATIC, 7, 148, 440, 26
+    LTEXT           "Global arguments are inserted before the plugin name on every run (e.g. -vvv). Symbol table path is passed as -s. Plugins that dump files (dumpfiles, procdump, moddump, ...) write into their own timestamped subfolder under the dump directory, passed as -o.", IDC_STATIC, 16, 171, 428, 20
 
-    LTEXT           "Plugin catalog URL:", IDC_STATIC_CATALOG_URL_LABEL, 7, 178, 120, 8
-    EDITTEXT        IDC_EDIT_CATALOG_URL, 132, 176, 320, 14, ES_AUTOHSCROLL
-    LTEXT           "Used by Tools > Manage Plugins > Browse Catalog. Leave blank and paste a URL there instead if you'd rather not save one.", IDC_STATIC, 7, 194, 440, 18
+    GROUPBOX        "Plugin Catalog", IDC_STATIC, 7, 205, 446, 57
+    LTEXT           "Plugin catalog URL:", IDC_STATIC_CATALOG_URL_LABEL, 16, 219, 120, 8
+    EDITTEXT        IDC_EDIT_CATALOG_URL, 140, 217, 305, 14, ES_AUTOHSCROLL
+    LTEXT           "Used by Tools > Manage Plugins > Browse Catalog. Leave blank and paste a URL there instead if you'd rather not save one.", IDC_STATIC, 16, 237, 428, 18
 
-    CONTROL         "P&rompt to auto-run windows.info.Info when an image is loaded", IDC_CHECK_AUTOANALYZE, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 7, 218, 400, 10
-    CONTROL         "&Check for updates on startup", IDC_CHECK_UPDATES, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 7, 232, 400, 10
-    CONTROL         "Cac&he plugin results per image (skip re-running an identical command)", IDC_CHECK_CACHERESULTS, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 7, 246, 400, 10
+    GROUPBOX        "Startup && Behavior", IDC_STATIC, 7, 270, 446, 57
+    CONTROL         "P&rompt to auto-run windows.info.Info when an image is loaded", IDC_CHECK_AUTOANALYZE, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 16, 283, 420, 10
+    CONTROL         "&Check for updates on startup", IDC_CHECK_UPDATES, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 16, 296, 420, 10
+    CONTROL         "Cac&he plugin results per image (skip re-running an identical command)", IDC_CHECK_CACHERESULTS, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 16, 309, 420, 10
 
-    DEFPUSHBUTTON   "OK", IDOK, 334, 263, 55, 16
-    PUSHBUTTON      "Cancel", IDCANCEL, 396, 263, 55, 16
+    DEFPUSHBUTTON   "OK", IDOK, 334, 335, 55, 16
+    PUSHBUTTON      "Cancel", IDCANCEL, 396, 335, 55, 16
 END
 
 IDD_PLUGIN_MANAGER_DIALOG DIALOGEX 0, 0, 520, 285
@@ -232,6 +239,18 @@ BEGIN
     LTEXT           "Ready.", IDC_STATIC_CATALOG_STATUS, 7, 282, 400, 14, SS_LEFT | SS_SUNKEN | WS_BORDER
     PUSHBUTTON      "&Install Selected", IDC_BTN_INSTALL_SELECTED, 411, 280, 68, 16
     DEFPUSHBUTTON   "Close", IDCANCEL, 483, 280, 63, 16
+END
+
+IDD_BATCH_RUN_DIALOG DIALOGEX 0, 0, 420, 260
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Run All Plugins"
+FONT 9, "Segoe UI", 400, 0, 0x1
+BEGIN
+    LTEXT           "Preparing...", IDC_STATIC_BATCH_STATUS, 7, 7, 406, 10, SS_ENDELLIPSIS | SS_NOPREFIX
+    CONTROL         "", IDC_LIST_BATCH, "SysListView32", LVS_REPORT | LVS_SINGLESEL | WS_BORDER | WS_TABSTOP, 7, 20, 406, 175
+    CONTROL         "", IDC_PROGRESS_BATCH, "msctls_progress32", WS_BORDER, 7, 200, 406, 14
+    PUSHBUTTON      "Save as &ZIP...", IDC_BTN_BATCH_SAVEZIP, 7, 222, 110, 16, WS_DISABLED
+    DEFPUSHBUTTON   "Cancel", IDCANCEL, 351, 222, 62, 16
 END
 
 IDD_ABOUTBOX DIALOGEX 0, 0, 250, 190

@@ -27,6 +27,15 @@ public:
 	// landing in its own new tab.
 	void RunPidDump(int pid);
 
+	// Exposed so CBatchRunDlg (Run > Run All Plugins & Zip...) can build the
+	// exact same command line a normal Run would - same settings, same
+	// enabled third-party plugin dirs, same symbol path - rather than
+	// duplicating that logic.
+	CString BuildCommandLine(int runId, const CString& plugin, const CString& extraArgs,
+		const CString& dumpDirOverride = CString()) const;
+	CString GetImagePath() const { return m_imagePath; }
+	bool IsCacheEnabled() const { return m_appSettings.cacheResultsEnabled; }
+
 protected:
 	HICON m_hIcon;
 
@@ -67,6 +76,7 @@ protected:
 	afx_msg void OnFileExportallJson();
 	afx_msg void OnRunRunplugin();
 	afx_msg void OnRunCancel();
+	afx_msg void OnRunRunallzip();
 	afx_msg void OnViewClearhistory();
 	afx_msg void OnSettingsOpen();
 	afx_msg void OnToolsPlugins();
@@ -75,6 +85,7 @@ protected:
 	afx_msg void OnAppExit();
 	afx_msg void OnTabClose();
 	afx_msg void OnHelpCheckforupdates();
+	afx_msg void OnHelpVisitgithub();
 	afx_msg void OnToolsClearcache();
 	afx_msg void OnRecentImage(UINT id);
 
@@ -181,8 +192,6 @@ private:
 	void UpdateWelcomePanelVisibility();
 	void BrowseForImage();
 	void MaybePromptAutoAnalyze();
-	CString BuildCommandLine(int runId, const CString& plugin, const CString& extraArgs,
-		const CString& dumpDirOverride = CString()) const;
 	void StartRun(int runId, const CString& plugin, const CString& extraArgs, const CString& cmd);
 	ResultTab* CreateResultTab(int runId, const CString& plugin, const CString& imagePath, const CString& extraArgs);
 	void SetupColumns(ResultTab* tab);

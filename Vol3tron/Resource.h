@@ -17,6 +17,7 @@
 #define IDD_SETTINGS_DIALOG             104
 #define IDD_PLUGIN_MANAGER_DIALOG       105
 #define IDD_PLUGIN_CATALOG_DIALOG       106
+#define IDD_BATCH_RUN_DIALOG            107
 
 #define IDR_MAINMENU                    200
 #define IDR_TAB_CONTEXTMENU              201
@@ -91,6 +92,12 @@
 #define IDC_STATIC_ABOUT_DISCLAIMER     1304
 #define IDC_STATIC_ABOUT_SEP            1305
 
+// Batch Run dialog controls
+#define IDC_LIST_BATCH                  1310
+#define IDC_PROGRESS_BATCH              1311
+#define IDC_STATIC_BATCH_STATUS         1312
+#define IDC_BTN_BATCH_SAVEZIP           1314
+
 // Commands
 #define ID_FILE_OPENIMAGE              32771
 #define ID_FILE_EXPORTCSV              32772
@@ -111,6 +118,8 @@
 #define ID_HELP_CHECKFORUPDATES        32786
 #define ID_TOOLS_CLEARCACHE            32789
 #define ID_FILE_RECENT_PLACEHOLDER     32790
+#define ID_RUN_RUNALLZIP               32792
+#define ID_HELP_VISITGITHUB            32793
 
 // Reserved range for dynamically-populated Recent Images menu entries
 // (rebuilt at runtime by RebuildRecentImagesMenu - not a fixed .rc menu
@@ -120,9 +129,9 @@
 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE       208
-#define _APS_NEXT_COMMAND_VALUE        32791
-#define _APS_NEXT_CONTROL_VALUE        1307
+#define _APS_NEXT_RESOURCE_VALUE       209
+#define _APS_NEXT_COMMAND_VALUE        32794
+#define _APS_NEXT_CONTROL_VALUE        1315
 #define _APS_NEXT_SYMED_VALUE          110
 #endif
 #endif

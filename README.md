@@ -25,6 +25,7 @@ Vol3tron doesn't reimplement any memory-forensics logic — it shells out to you
 - Loading an image offers to immediately run `windows.info.Info` as a quick sanity check — toggle off anytime in Settings.
 - File > Recent Images remembers past images (persisted across restarts) so you don't have to re-browse for one; a missing/moved file is detected and removed from the list automatically.
 - Successful runs are cached to disk per (image, plugin, extra args) — re-running the exact same command against the exact same image loads instantly instead of re-invoking Volatility. Toggle in Settings, or Tools > Clear Result Cache to wipe it. Anything that writes files as a side effect (dumpfiles, procdump, moddump, a PID dump) is never cached, so that side effect never gets silently skipped.
+- Run > Run All Plugins & Zip... runs every plugin relevant to the current platform against the loaded image, one at a time (checking the cache first), then bundles every successful CSV into a single ZIP for a quick triage pass. Dump-oriented plugins are skipped here since a batch run has no per-plugin place to pick a PID or output folder.
 - Launches at a compact 800×600 and resizes (or maximizes) up from there — draggable from anywhere on the window, not just the title bar.
 - Confirms before exiting — including via Esc, which an MFC dialog would otherwise close immediately with zero warning — and calls it out explicitly if a plugin is still running.
 - Statically linked, portable single `.exe` (~2.6MB): no installer, no VC++ Redistributable, no other files to ship.

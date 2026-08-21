@@ -138,6 +138,8 @@
     <ClInclude Include="LogoCtrl.h" />
     <ClInclude Include="PlaceholderEditCtrl.h" />
     <ClInclude Include="ResultCache.h" />
+    <ClInclude Include="ZipUtil.h" />
+    <ClInclude Include="BatchRunDlg.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="pch.cpp">
@@ -162,6 +164,8 @@
     <ClCompile Include="LogoCtrl.cpp" />
     <ClCompile Include="PlaceholderEditCtrl.cpp" />
     <ClCompile Include="ResultCache.cpp" />
+    <ClCompile Include="ZipUtil.cpp" />
+    <ClCompile Include="BatchRunDlg.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Vol3tron.rc" />
