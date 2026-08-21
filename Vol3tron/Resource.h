@@ -98,6 +98,8 @@
 #define ID_FILE_EXPORTPDF              32782
 #define ID_FILE_EXPORTALL_TEXT         32783
 #define ID_FILE_EXPORTALL_PDF          32784
+#define ID_FILE_EXPORTJSON             32787
+#define ID_FILE_EXPORTALL_JSON         32788
 #define ID_RUN_RUNPLUGIN               32774
 #define ID_RUN_CANCEL                  32775
 #define ID_VIEW_CLEARHISTORY           32776
@@ -110,7 +112,7 @@
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE       208
-#define _APS_NEXT_COMMAND_VALUE        32787
+#define _APS_NEXT_COMMAND_VALUE        32789
 #define _APS_NEXT_CONTROL_VALUE        1306
 #define _APS_NEXT_SYMED_VALUE          110
 #endif

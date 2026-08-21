@@ -174,6 +174,30 @@ namespace
 
 		WriteUtf8TextFile(path, out);
 	}
+
+	// Every value comes out as a JSON string - Volatility's own "-r csv"
+	// render already flattened everything to text by the time it reaches
+	// Vol3tron (see CsvUtil::CsvRow), so there's no original numeric/bool
+	// type left to recover here; a consumer that wants numbers can parse
+	// them back out of these strings itself.
+	void WriteJsonToFile(const CString& path, const CString& title,
+		const std::vector<CString>& headers, const std::vector<CsvUtil::CsvRow>& rows)
+	{
+		Json::Value root = Json::Value::MakeObject();
+		root.Set(_T("plugin"), Json::Value::MakeString(title));
+
+		Json::Value jsonRows = Json::Value::MakeArray();
+		for (const auto& row : rows)
+		{
+			Json::Value obj = Json::Value::MakeObject();
+			for (size_t i = 0; i < headers.size(); ++i)
+				obj.Set(headers[i], Json::Value::MakeString(i < row.size() ? row[i] : CString()));
+			jsonRows.Append(obj);
+		}
+		root.Set(_T("rows"), jsonRows);
+
+		WriteUtf8TextFile(path, Json::Stringify(root));
+	}
 }
 
 class CAboutDlg : public CDialogEx
@@ -314,9 +338,11 @@ BEGIN_MESSAGE_MAP(CVol3tronDlg, CDialogEx)
 	ON_COMMAND(ID_FILE_EXPORTCSV, &CVol3tronDlg::OnFileExportcsv)
 	ON_COMMAND(ID_FILE_EXPORTTEXT, &CVol3tronDlg::OnFileExporttext)
 	ON_COMMAND(ID_FILE_EXPORTPDF, &CVol3tronDlg::OnFileExportpdf)
+	ON_COMMAND(ID_FILE_EXPORTJSON, &CVol3tronDlg::OnFileExportjson)
 	ON_COMMAND(ID_FILE_EXPORTALL, &CVol3tronDlg::OnFileExportall)
 	ON_COMMAND(ID_FILE_EXPORTALL_TEXT, &CVol3tronDlg::OnFileExportallText)
 	ON_COMMAND(ID_FILE_EXPORTALL_PDF, &CVol3tronDlg::OnFileExportallPdf)
+	ON_COMMAND(ID_FILE_EXPORTALL_JSON, &CVol3tronDlg::OnFileExportallJson)
 	ON_COMMAND(ID_RUN_RUNPLUGIN, &CVol3tronDlg::OnRunRunplugin)
 	ON_COMMAND(ID_RUN_CANCEL, &CVol3tronDlg::OnRunCancel)
 	ON_COMMAND(ID_VIEW_CLEARHISTORY, &CVol3tronDlg::OnViewClearhistory)
@@ -1841,6 +1867,7 @@ CString CVol3tronDlg::ExportFileFilter(ExportFormat format)
 	{
 	case ExportFormat::Text: return _T("Text Files (*.txt)|*.txt|All Files (*.*)|*.*||");
 	case ExportFormat::Pdf:  return _T("PDF Files (*.pdf)|*.pdf|All Files (*.*)|*.*||");
+	case ExportFormat::Json: return _T("JSON Files (*.json)|*.json|All Files (*.*)|*.*||");
 	default:                 return _T("CSV Files (*.csv)|*.csv|All Files (*.*)|*.*||");
 	}
 }
@@ -1851,6 +1878,7 @@ CString CVol3tronDlg::ExportFileExtension(ExportFormat format)
 	{
 	case ExportFormat::Text: return _T("txt");
 	case ExportFormat::Pdf:  return _T("pdf");
+	case ExportFormat::Json: return _T("json");
 	default:                 return _T("csv");
 	}
 }
@@ -1865,6 +1893,9 @@ void CVol3tronDlg::WriteTabularFile(const CString& path, const CString& title,
 		break;
 	case ExportFormat::Pdf:
 		PdfUtil::WriteTableToFile(path, title, headers, rows);
+		break;
+	case ExportFormat::Json:
+		WriteJsonToFile(path, title, headers, rows);
 		break;
 	default:
 		WriteCsvToFile(path, headers, rows);
@@ -1915,6 +1946,11 @@ void CVol3tronDlg::OnFileExporttext()
 void CVol3tronDlg::OnFileExportpdf()
 {
 	ExportTab(GetActiveTab(), ExportFormat::Pdf);
+}
+
+void CVol3tronDlg::OnFileExportjson()
+{
+	ExportTab(GetActiveTab(), ExportFormat::Json);
 }
 
 void CVol3tronDlg::ExportAllTabs(ExportFormat format)
@@ -1969,4 +2005,9 @@ void CVol3tronDlg::OnFileExportallText()
 void CVol3tronDlg::OnFileExportallPdf()
 {
 	ExportAllTabs(ExportFormat::Pdf);
+}
+
+void CVol3tronDlg::OnFileExportallJson()
+{
+	ExportAllTabs(ExportFormat::Json);
 }

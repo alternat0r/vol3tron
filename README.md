@@ -18,7 +18,7 @@ Vol3tron doesn't reimplement any memory-forensics logic — it shells out to you
 - Platform filter (Windows / Linux / macOS / All) narrows the plugin picker to what's actually relevant.
 - Results land in a sortable, live-filterable grid, one per run, each in its own closable tab — run several plugins side by side without losing earlier output.
 - Run history panel; double-click a past run to jump back to its tab if it's still open.
-- Export the current tab or every open tab to CSV, plain text (aligned monospace table), or PDF.
+- Export the current tab or every open tab to CSV, plain text (aligned monospace table), PDF, or JSON.
 - Works with either a pip-installed `vol.exe` launcher or a `python.exe` + `vol.py` source checkout — switch anytime in Settings.
 - Third-party plugin manager: import a local `.py` file, or browse a hash-verified JSON catalog and install from it. Every install lands disabled by default, with an explicit trust warning (source, SHA-256) before you enable one — Volatility executes plugin code with your privileges.
 - Automatic Python / Volatility 3 environment checks on startup, with one-click fixes (open the Python download page, `pip install volatility3`) when something's missing.
@@ -36,7 +36,7 @@ Vol3tron doesn't reimplement any memory-forensics logic — it shells out to you
 | Setup | Single portable `.exe` (~2.6MB), no installer | Volatility 3 install (pip or source checkout) | Single zip, no installer, no separate Python needed | Python + a web framework, database (VolUtility: MongoDB), and Volatility installed as a library |
 | Results view | Sortable, live-filterable grid; multiple runs side by side in their own tabs | raw stdout/CSV, one plugin at a time | Grid view, one command at a time | Table view, results persisted and searchable across images |
 | Run history | Dedicated panel; jump back to any past run's tab | shell history only | `.CFG` files avoid reprocessing a run | Stored per image in the database |
-| Export | CSV, plain text, PDF | manual shell redirection | Save to disk | not verified |
+| Export | CSV, plain text, PDF, JSON | manual shell redirection | Save to disk | not verified |
 | Third-party plugins | Built-in manager — import a local file or a hash-verified catalog, disabled until you explicitly trust one | manual `-p` plugin directory | not verified | not verified |
 | Dump a process's memory | Right-click a PID row, pick an output folder | manual `--dump`/`-o` flags | not verified | not verified |
 | Copy a result row | Right-click or Ctrl+C | manual copy from the terminal | yes | not verified |
@@ -71,7 +71,7 @@ You need Volatility 3 available somewhere, either:
 - **`pip install volatility3`**, which puts `vol.exe` on your `PATH` — this is the default in Settings ("Use vol launcher"), or
 - a **git checkout** of the volatility3 repo, in which case pick "Use python.exe with a vol.py script" in Settings and point it at your `python.exe` and `vol.py`.
 
-Then: pick a memory image, pick or type a plugin name (e.g. `windows.pslist.PsList`), and click Run. Results land in a new tab as a sortable grid; the filter box does a live substring search across all columns; right-click a tab (or the Close Tab button) to close it; the History panel keeps every run for the session and double-clicking a row jumps back to that run's tab if it's still open. File > Export Current Tab / Export All Tabs write to CSV, plain text, or PDF; the PDF and text renderings share the same monospace-aligned columns (long fields are truncated with "..." past 40 characters so one field doesn't blow out the whole table) and, for PDF, paginate automatically with the header row repeated on every page.
+Then: pick a memory image, pick or type a plugin name (e.g. `windows.pslist.PsList`), and click Run. Results land in a new tab as a sortable grid; the filter box does a live substring search across all columns; right-click a tab (or the Close Tab button) to close it; the History panel keeps every run for the session and double-clicking a row jumps back to that run's tab if it's still open. File > Export Current Tab / Export All Tabs write to CSV, plain text, PDF, or JSON; the PDF and text renderings share the same monospace-aligned columns (long fields are truncated with "..." past 40 characters so one field doesn't blow out the whole table) and, for PDF, paginate automatically with the header row repeated on every page. JSON export writes `{"plugin": "...", "rows": [{...}, ...]}`, one object per row keyed by column header — every value comes out as a string, since that's already all Volatility's own CSV output preserves by the time Vol3tron reads it.
 
 ## Third-party plugins
 

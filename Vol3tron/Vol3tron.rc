@@ -70,12 +70,14 @@ BEGIN
             MENUITEM "To &CSV...",              ID_FILE_EXPORTCSV
             MENUITEM "To &Text...",             ID_FILE_EXPORTTEXT
             MENUITEM "To &PDF...",               ID_FILE_EXPORTPDF
+            MENUITEM "To &JSON...",             ID_FILE_EXPORTJSON
         END
         POPUP "Export &All Tabs"
         BEGIN
             MENUITEM "To CS&V...",              ID_FILE_EXPORTALL
             MENUITEM "To Te&xt...",             ID_FILE_EXPORTALL_TEXT
             MENUITEM "To PD&F...",               ID_FILE_EXPORTALL_PDF
+            MENUITEM "To &JSON...",             ID_FILE_EXPORTALL_JSON
         END
         MENUITEM SEPARATOR
         MENUITEM "E&xit",                       ID_APP_EXIT

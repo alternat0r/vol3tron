@@ -59,9 +59,11 @@ protected:
 	afx_msg void OnFileExportcsv();
 	afx_msg void OnFileExporttext();
 	afx_msg void OnFileExportpdf();
+	afx_msg void OnFileExportjson();
 	afx_msg void OnFileExportall();
 	afx_msg void OnFileExportallText();
 	afx_msg void OnFileExportallPdf();
+	afx_msg void OnFileExportallJson();
 	afx_msg void OnRunRunplugin();
 	afx_msg void OnRunCancel();
 	afx_msg void OnViewClearhistory();
@@ -79,7 +81,7 @@ protected:
 	DECLARE_MESSAGE_MAP()
 
 private:
-	enum class ExportFormat { Csv, Text, Pdf };
+	enum class ExportFormat { Csv, Text, Pdf, Json };
 
 	struct ResultTab
 	{
