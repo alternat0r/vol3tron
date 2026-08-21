@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="logo.png" width="388" alt="Vol3tron logo">
+</p>
+
 # Vol3tron
 
 An unofficial Windows GUI front-end for [Volatility 3](https://github.com/volatilityfoundation/volatility3), written in MFC (Visual C++ 2019). Not affiliated with the Volatility Foundation.
