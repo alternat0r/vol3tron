@@ -15,7 +15,7 @@ Vol3tron doesn't reimplement any memory-forensics logic — it shells out to you
 ## Features
 
 - Run any Volatility 3 plugin against a memory image from a native Windows GUI — no command line needed.
-- Platform filter (Windows / Linux / macOS / All) narrows the plugin picker to what's actually relevant.
+- Platform filter (Windows / Linux / macOS / All) narrows the plugin picker to what's actually relevant — auto-selected as soon as an image loads, via a quick, silent `banners.Banners` scan (toggle in Settings).
 - Results land in a sortable, live-filterable grid, one per run, each in its own closable tab — run several plugins side by side without losing earlier output.
 - Run history panel; double-click a past run to jump back to its tab if it's still open.
 - Export the current tab or every open tab to CSV, plain text (aligned monospace table), PDF, or JSON.

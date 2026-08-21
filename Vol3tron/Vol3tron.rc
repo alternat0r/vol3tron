@@ -139,6 +139,7 @@ BEGIN
 
     LTEXT           "&Platform:", IDC_STATIC_PLATFORM_LABEL, 7, 71, 68, 8
     COMBOBOX        IDC_COMBO_PLATFORM, 78, 69, 150, 80, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    CONTROL         "", IDC_PROGRESS_PLATFORM, "msctls_progress32", PBS_MARQUEE | WS_BORDER, 234, 69, 90, 14
 
     LTEXT           "Pl&ugin:", IDC_STATIC_PLUGIN_LABEL, 7, 90, 68, 8
     COMBOBOX        IDC_COMBO_PLUGIN, 78, 88, 180, 200, CBS_DROPDOWN | CBS_AUTOHSCROLL | CBS_SORT | WS_VSCROLL | WS_TABSTOP
@@ -161,7 +162,7 @@ BEGIN
     CONTROL         "", IDC_PROGRESS_RUN, "msctls_progress32", PBS_MARQUEE | WS_BORDER, 497, 471, 116, 14
 END
 
-IDD_SETTINGS_DIALOG DIALOGEX 0, 0, 460, 358
+IDD_SETTINGS_DIALOG DIALOGEX 0, 0, 460, 372
 STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Vol3tron Settings"
 FONT 9, "Segoe UI", 400, 0, 0x1
@@ -198,13 +199,14 @@ BEGIN
     EDITTEXT        IDC_EDIT_CATALOG_URL, 140, 217, 305, 14, ES_AUTOHSCROLL
     LTEXT           "Used by Tools > Manage Plugins > Browse Catalog. Leave blank and paste a URL there instead if you'd rather not save one.", IDC_STATIC, 16, 237, 428, 18
 
-    GROUPBOX        "Startup && Behavior", IDC_STATIC, 7, 270, 446, 57
+    GROUPBOX        "Startup && Behavior", IDC_STATIC, 7, 270, 446, 71
     CONTROL         "P&rompt to auto-run windows.info.Info when an image is loaded", IDC_CHECK_AUTOANALYZE, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 16, 283, 420, 10
     CONTROL         "&Check for updates on startup", IDC_CHECK_UPDATES, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 16, 296, 420, 10
     CONTROL         "Cac&he plugin results per image (skip re-running an identical command)", IDC_CHECK_CACHERESULTS, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 16, 309, 420, 10
+    CONTROL         "Auto-&detect platform (Windows/Linux/macOS) when an image is loaded", IDC_CHECK_AUTODETECTPLATFORM, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 16, 322, 420, 10
 
-    DEFPUSHBUTTON   "OK", IDOK, 334, 335, 55, 16
-    PUSHBUTTON      "Cancel", IDCANCEL, 396, 335, 55, 16
+    DEFPUSHBUTTON   "OK", IDOK, 334, 349, 55, 16
+    PUSHBUTTON      "Cancel", IDCANCEL, 396, 349, 55, 16
 END
 
 IDD_PLUGIN_MANAGER_DIALOG DIALOGEX 0, 0, 520, 285

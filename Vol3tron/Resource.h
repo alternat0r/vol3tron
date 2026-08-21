@@ -44,6 +44,7 @@
 #define IDC_STATIC_PLATFORM_LABEL      1018
 #define IDC_PROGRESS_RUN               1019
 #define IDC_STATIC_BANNER              1020
+#define IDC_PROGRESS_PLATFORM          1021
 
 // Settings dialog controls
 #define IDC_RADIO_VOLEXE                1100
@@ -68,6 +69,7 @@
 #define IDC_CHECK_AUTOANALYZE           1119
 #define IDC_CHECK_UPDATES               1120
 #define IDC_CHECK_CACHERESULTS          1121
+#define IDC_CHECK_AUTODETECTPLATFORM    1122
 
 // Plugin Manager dialog controls
 #define IDC_LIST_PLUGINS                1200

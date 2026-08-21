@@ -32,6 +32,10 @@ struct AppSettings
 	// Volatility for an identical request against the same image.
 	bool cacheResultsEnabled = true;
 
+	// Whether loading an image kicks off a quick, silent banners.Banners
+	// scan to auto-select the Platform combo (Windows/Linux/macOS).
+	bool autoDetectPlatform = true;
+
 	void Load();
 	void Save() const;
 };
@@ -70,5 +74,6 @@ protected:
 	BOOL m_autoAnalyzePrompt;
 	BOOL m_checkForUpdates;
 	BOOL m_cacheResultsEnabled;
+	BOOL m_autoDetectPlatform;
 	int m_invocationMode; // 0 = vol executable, 1 = python.exe + vol.py
 };

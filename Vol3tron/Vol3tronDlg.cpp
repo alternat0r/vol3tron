@@ -34,6 +34,7 @@ namespace
 	const int kPythonCheckRunId = -1;
 	const int kVolatilityCheckRunId = -2;
 	const int kPipInstallRunId = -3;
+	const int kPlatformDetectRunId = -4;
 
 	// GitHub's unauthenticated "latest release" API - works today only for a
 	// public repo (this one is currently private, so every check will just
@@ -312,6 +313,7 @@ void CVol3tronDlg::DoDataExchange(CDataExchange* pDX)
 	DDX_Control(pDX, IDC_TAB_RESULTS, m_tabResults);
 	DDX_Control(pDX, IDC_LIST_HISTORY, m_listHistory);
 	DDX_Control(pDX, IDC_PROGRESS_RUN, m_progressRun);
+	DDX_Control(pDX, IDC_PROGRESS_PLATFORM, m_progressPlatform);
 	DDX_Control(pDX, IDC_STATIC_BANNER, m_banner);
 	DDX_Control(pDX, IDC_EDIT_IMAGE, m_editImage);
 }
@@ -484,6 +486,7 @@ BOOL CVol3tronDlg::OnInitDialog()
 	}
 
 	UpdateRunButtonsState(false);
+	m_progressPlatform.ShowWindow(SW_HIDE);
 	SetStatusText(_T("Ready. Choose a memory image and a plugin, then click Run."));
 
 	srand(GetTickCount());
@@ -890,6 +893,7 @@ void CVol3tronDlg::BrowseForImage()
 		m_imagePath = dlg.GetPathName();
 		SetDlgItemText(IDC_EDIT_IMAGE, m_imagePath);
 		AddRecentImage(m_imagePath);
+		StartPlatformDetection();
 		MaybePromptAutoAnalyze();
 	}
 }
@@ -910,6 +914,79 @@ void CVol3tronDlg::MaybePromptAutoAnalyze()
 	int runId = m_nextRunId++;
 	CString cmd = BuildCommandLine(runId, kAutoAnalyzePlugin, CString());
 	StartRun(runId, kAutoAnalyzePlugin, CString(), cmd);
+}
+
+void CVol3tronDlg::StartPlatformDetection()
+{
+	if (!m_appSettings.autoDetectPlatform || m_imagePath.IsEmpty())
+		return;
+
+	// A prior detection for a previously-loaded image may still be in
+	// flight (e.g. the user loaded a second image before the first one's
+	// scan finished) - cancel it rather than leaving two runs sharing the
+	// same reserved runId.
+	if (m_platformDetectPending)
+		CProcessRunner::Cancel(kPlatformDetectRunId);
+
+	m_platformDetectPending = true;
+
+	// The main run marquee (m_progressRun) is reserved for a real,
+	// user-visible plugin run and toggles Run/Cancel's enabled state -
+	// detection happens alongside whatever else the user is doing, so it
+	// gets its own small marquee next to the Platform combo instead,
+	// otherwise this background check was easy to miss entirely.
+	m_progressPlatform.SetMarquee(TRUE, 30);
+	m_progressPlatform.ShowWindow(SW_SHOW);
+	SetStatusText(_T("Detecting platform..."));
+
+	CString cmd = BuildCommandLine(kPlatformDetectRunId, _T("banners.Banners"), CString());
+	CProcessRunner::Run(this, kPlatformDetectRunId, cmd);
+}
+
+void CVol3tronDlg::HandlePlatformDetectionResult(const CProcessRunner::Result& result)
+{
+	m_platformDetectPending = false;
+	m_progressPlatform.SetMarquee(FALSE, 0);
+	m_progressPlatform.ShowWindow(SW_HIDE);
+
+	if (result.launchFailed || result.cancelled || result.exitCode != 0)
+		return; // Best-effort background check - stay quiet on any failure.
+
+	// banners.Banners only positively identifies Linux/Mac (it scans for
+	// their kernel version banner strings); it has no equivalent signal for
+	// Windows, so no banner found is treated as Windows - this tool's most
+	// common case - rather than left ambiguous.
+	CString output = result.stdOut;
+	output.MakeLower();
+
+	int newSel;
+	LPCTSTR detectedName;
+	if (output.Find(_T("linux")) >= 0)
+	{
+		newSel = 2;
+		detectedName = _T("Linux");
+	}
+	else if (output.Find(_T("darwin")) >= 0 || output.Find(_T("mac os")) >= 0)
+	{
+		newSel = 3;
+		detectedName = _T("macOS");
+	}
+	else
+	{
+		newSel = 1;
+		detectedName = _T("Windows");
+	}
+
+	if (m_comboPlatform.GetCurSel() != newSel)
+	{
+		m_comboPlatform.SetCurSel(newSel);
+		OnCbnSelchangeComboPlatform();
+	}
+
+	// Always report the outcome, even when the selection didn't need to
+	// change - otherwise the status bar is left showing the stale
+	// "Detecting platform..." message with nothing to say it's done.
+	SetStatusText(CString(_T("Detected platform: ")) + detectedName);
 }
 
 void CVol3tronDlg::LoadRecentImages()
@@ -1027,6 +1104,7 @@ void CVol3tronDlg::OnRecentImage(UINT id)
 	m_imagePath = path;
 	SetDlgItemText(IDC_EDIT_IMAGE, m_imagePath);
 	AddRecentImage(m_imagePath); // Moves it to the front of the list.
+	StartPlatformDetection();
 	MaybePromptAutoAnalyze();
 }
 
@@ -1296,6 +1374,7 @@ LRESULT CVol3tronDlg::OnRunComplete(WPARAM wParam, LPARAM lParam)
 	if (runId == kPythonCheckRunId) { HandlePythonCheckResult(*result); return 0; }
 	if (runId == kVolatilityCheckRunId) { HandleVolatilityCheckResult(*result); return 0; }
 	if (runId == kPipInstallRunId) { HandlePipInstallResult(*result); return 0; }
+	if (runId == kPlatformDetectRunId) { HandlePlatformDetectionResult(*result); return 0; }
 
 	DWORD durationMs = GetTickCount() - m_runStartTick;
 	m_activeRunId = 0;

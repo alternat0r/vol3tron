@@ -116,6 +116,7 @@ private:
 	CTabCtrl m_tabResults;
 	CListCtrl m_listHistory;
 	CProgressCtrl m_progressRun;
+	CProgressCtrl m_progressPlatform;
 	CBannerCtrl m_banner;
 	CPlaceholderEditCtrl m_editImage;
 	CStatic m_welcomePanel;
@@ -192,6 +193,16 @@ private:
 	void UpdateWelcomePanelVisibility();
 	void BrowseForImage();
 	void MaybePromptAutoAnalyze();
+
+	// Kicks off a quick, silent banners.Banners scan whenever a new image
+	// is loaded (Browse or Recent Images), and auto-selects the Platform
+	// combo based on what it finds - banners.Banners only positively
+	// identifies Linux/Mac (it scans for their kernel version banner
+	// strings), so the absence of either is treated as Windows, this tool's
+	// most common case, rather than left ambiguous.
+	bool m_platformDetectPending = false;
+	void StartPlatformDetection();
+	void HandlePlatformDetectionResult(const CProcessRunner::Result& result);
 	void StartRun(int runId, const CString& plugin, const CString& extraArgs, const CString& cmd);
 	ResultTab* CreateResultTab(int runId, const CString& plugin, const CString& imagePath, const CString& extraArgs);
 	void SetupColumns(ResultTab* tab);

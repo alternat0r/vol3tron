@@ -31,6 +31,7 @@ void AppSettings::Load()
 	autoAnalyzePrompt = app->GetProfileInt(_T("Settings"), _T("AutoAnalyzePrompt"), 1) != 0;
 	checkForUpdatesOnStartup = app->GetProfileInt(_T("Settings"), _T("CheckForUpdatesOnStartup"), 1) != 0;
 	cacheResultsEnabled = app->GetProfileInt(_T("Settings"), _T("CacheResultsEnabled"), 1) != 0;
+	autoDetectPlatform = app->GetProfileInt(_T("Settings"), _T("AutoDetectPlatform"), 1) != 0;
 }
 
 void AppSettings::Save() const
@@ -47,6 +48,7 @@ void AppSettings::Save() const
 	app->WriteProfileInt(_T("Settings"), _T("AutoAnalyzePrompt"), autoAnalyzePrompt ? 1 : 0);
 	app->WriteProfileInt(_T("Settings"), _T("CheckForUpdatesOnStartup"), checkForUpdatesOnStartup ? 1 : 0);
 	app->WriteProfileInt(_T("Settings"), _T("CacheResultsEnabled"), cacheResultsEnabled ? 1 : 0);
+	app->WriteProfileInt(_T("Settings"), _T("AutoDetectPlatform"), autoDetectPlatform ? 1 : 0);
 }
 
 CSettingsDlg::CSettingsDlg(CWnd* pParent /*=nullptr*/)
@@ -68,6 +70,7 @@ void CSettingsDlg::DoDataExchange(CDataExchange* pDX)
 	DDX_Check(pDX, IDC_CHECK_AUTOANALYZE, m_autoAnalyzePrompt);
 	DDX_Check(pDX, IDC_CHECK_UPDATES, m_checkForUpdates);
 	DDX_Check(pDX, IDC_CHECK_CACHERESULTS, m_cacheResultsEnabled);
+	DDX_Check(pDX, IDC_CHECK_AUTODETECTPLATFORM, m_autoDetectPlatform);
 	DDX_Radio(pDX, IDC_RADIO_VOLEXE, m_invocationMode);
 }
 
@@ -91,6 +94,7 @@ BOOL CSettingsDlg::OnInitDialog()
 	m_autoAnalyzePrompt = m_settings.autoAnalyzePrompt ? TRUE : FALSE;
 	m_checkForUpdates = m_settings.checkForUpdatesOnStartup ? TRUE : FALSE;
 	m_cacheResultsEnabled = m_settings.cacheResultsEnabled ? TRUE : FALSE;
+	m_autoDetectPlatform = m_settings.autoDetectPlatform ? TRUE : FALSE;
 	m_invocationMode = m_settings.useVolExecutable ? 0 : 1;
 
 	CDialogEx::OnInitDialog();
@@ -112,6 +116,7 @@ void CSettingsDlg::OnOK()
 	m_settings.autoAnalyzePrompt = (m_autoAnalyzePrompt != FALSE);
 	m_settings.checkForUpdatesOnStartup = (m_checkForUpdates != FALSE);
 	m_settings.cacheResultsEnabled = (m_cacheResultsEnabled != FALSE);
+	m_settings.autoDetectPlatform = (m_autoDetectPlatform != FALSE);
 	m_settings.useVolExecutable = (m_invocationMode == 0);
 
 	CDialogEx::OnOK();
