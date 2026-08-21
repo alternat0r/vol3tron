@@ -216,6 +216,17 @@ BOOL CVol3tronDlg::OnInitDialog()
 	}
 	m_tabResults.SetItemSize(CSize(-1, 28));
 
+	// Run is the one button that matters most on this screen - bold it so it
+	// stands out from Cancel/Settings next to it.
+	{
+		CWnd* pRunBtn = GetDlgItem(IDC_BTN_RUN);
+		LOGFONT lf = {};
+		pRunBtn->GetFont()->GetLogFont(&lf);
+		lf.lfWeight = FW_BOLD;
+		m_runButtonBoldFont.CreateFontIndirect(&lf);
+		pRunBtn->SetFont(&m_runButtonBoldFont);
+	}
+
 	m_tabResults.GetClientRect(&m_tabDisplayRect);
 	m_tabResults.AdjustRect(FALSE, &m_tabDisplayRect);
 
@@ -775,6 +786,14 @@ LRESULT CVol3tronDlg::OnRunComplete(WPARAM wParam, LPARAM lParam)
 				_T("came from one of your enabled plugins (Tools > Manage Plugins) failing to load - ")
 				_T("Volatility imports every enabled plugin before running any of them, so a broken one ")
 				_T("can break every run, not just its own. Try disabling recently-added plugins and running again.");
+		}
+		else if (result->stdErr.Find(_T("the following arguments are required:")) >= 0)
+		{
+			// argparse's own message for a plugin-specific option Vol3tron has
+			// no way to know or fill in automatically (e.g. windows.pedump.PEDump's
+			// --base) - the fix is always the same: type it into Extra args.
+			hint = _T("\r\n\r\nThis plugin needs additional argument(s) that Vol3tron doesn't set automatically ")
+				_T("(see the required argument(s) named above) - add them to the \"Extra args\" field and run again.");
 		}
 
 		CString msg;

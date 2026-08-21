@@ -96,6 +96,7 @@ private:
 	CProgressCtrl m_progressRun;
 	CStatic m_welcomePanel;
 	CFont m_tabBoldFont;
+	CFont m_runButtonBoldFont;
 
 	CString m_imagePath;
 	AppSettings m_appSettings;
