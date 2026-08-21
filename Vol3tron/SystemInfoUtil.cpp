@@ -1,5 +1,7 @@
 #include "pch.h"
 #include "SystemInfoUtil.h"
+#include <wininet.h>
+#pragma comment(lib, "wininet.lib")
 
 namespace
 {
@@ -93,4 +95,26 @@ CString SystemInfoUtil::GetOSDisplayString()
 	result += _T(", ") + GetArchString();
 
 	return result;
+}
+
+bool SystemInfoUtil::IsLegacyUnsupportedOS()
+{
+	HKEY hKey = NULL;
+	if (RegOpenKeyEx(HKEY_LOCAL_MACHINE, _T("SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion"), 0,
+		KEY_READ, &hKey) != ERROR_SUCCESS)
+	{
+		return true; // Couldn't even read this - not a config seen on any supported version.
+	}
+
+	CString buildNumber = ReadRegString(hKey, _T("CurrentBuildNumber"));
+	RegCloseKey(hKey);
+
+	long build = _tstol(buildNumber);
+	return build < 9200; // Windows 8 RTM's build number; anything older is Windows 7 or earlier.
+}
+
+bool SystemInfoUtil::HasInternetConnection()
+{
+	DWORD flags = 0;
+	return InternetGetConnectedState(&flags, 0) != FALSE;
 }

@@ -291,6 +291,19 @@ BOOL CVol3tronDlg::OnInitDialog()
 	SetIcon(m_hIcon, TRUE);
 	SetIcon(m_hIcon, FALSE);
 
+	// Vol3tron is only built and tested against Windows 10/11 - the Common
+	// Controls theming, cue banners, and AlphaBlend usage throughout its UI
+	// can behave differently (or not at all) on Windows 7 and earlier, so
+	// say so upfront rather than let it surface later as a confusing/unclear
+	// rendering glitch or crash.
+	if (SystemInfoUtil::IsLegacyUnsupportedOS())
+	{
+		AfxMessageBox(_T("Vol3tron is built and tested for Windows 10 and 11.\r\n\r\n")
+			_T("You appear to be running an older version of Windows (7 or earlier). It may still run, ")
+			_T("but expect possible rendering glitches or unexpected errors that don't happen on a ")
+			_T("supported version."), MB_ICONWARNING);
+	}
+
 	m_appSettings.Load();
 
 	m_comboPlatform.AddString(_T("All Platforms"));
@@ -754,16 +767,22 @@ void CVol3tronDlg::AdvanceIdleTip()
 	// than the same line abruptly restarting.
 	CString loop = m_currentTip + _T("     ");
 	int loopLen = loop.GetLength();
-	CString doubled = loop + loop;
 
 	CClientDC dc(pStatus);
 	CFont* pOldFont = dc.SelectObject(pStatus->GetFont());
 
+	// Keep pulling characters from the (indefinitely repeating) loop until
+	// the status bar's *current* width is filled, rather than stopping
+	// after one fixed-length cycle - a hard cap there meant widening the
+	// window (more room for a second/third repeat of the tip) just left the
+	// extra space blank instead of actually using it, which is what read as
+	// the marquee "not following" a resize.
+	const int kMaxChars = 1000; // safety cap, not a normal limit - even a very wide/multi-monitor window won't reach this
 	int start = m_tipScrollOffset % loopLen;
 	CString window;
-	for (int i = start; i < start + loopLen; ++i)
+	for (int i = 0; i < kMaxChars; ++i)
 	{
-		CString candidate = window + doubled[i];
+		CString candidate = window + loop[(start + i) % loopLen];
 		if (dc.GetTextExtent(candidate).cx > visiblePx)
 			break;
 		window = candidate;
@@ -1482,6 +1501,13 @@ void CVol3tronDlg::StartVolatilityCheck()
 
 void CVol3tronDlg::StartPipInstallVolatility()
 {
+	if (!SystemInfoUtil::HasInternetConnection())
+	{
+		AfxMessageBox(_T("No internet connection detected, so \"pip install volatility3\" would just fail.\r\n\r\n")
+			_T("Check your connection and try again."), MB_ICONWARNING);
+		return;
+	}
+
 	SetStatusText(_T("Installing volatility3 via pip... this may take a minute."));
 	CString cmd;
 	cmd.Format(_T("\"%s\" -m pip install volatility3"), (LPCTSTR)m_appSettings.scriptPythonPath);
@@ -1501,8 +1527,16 @@ void CVol3tronDlg::HandlePythonCheckResult(const CProcessRunner::Result& result)
 			(LPCTSTR)m_appSettings.scriptPythonPath);
 		if (AfxMessageBox(msg, MB_YESNO | MB_ICONWARNING) == IDYES)
 		{
-			ShellExecute(m_hWnd, _T("open"), _T("https://www.python.org/downloads/windows/"),
-				NULL, NULL, SW_SHOWNORMAL);
+			if (!SystemInfoUtil::HasInternetConnection())
+			{
+				AfxMessageBox(_T("No internet connection detected. Check your connection and try again."),
+					MB_ICONWARNING);
+			}
+			else
+			{
+				ShellExecute(m_hWnd, _T("open"), _T("https://www.python.org/downloads/windows/"),
+					NULL, NULL, SW_SHOWNORMAL);
+			}
 		}
 	}
 
@@ -1579,8 +1613,16 @@ void CVol3tronDlg::HandleVolatilityCheckResult(const CProcessRunner::Result& res
 			(LPCTSTR)m_appSettings.volScriptPath);
 		if (AfxMessageBox(msg, MB_YESNO | MB_ICONWARNING) == IDYES)
 		{
-			ShellExecute(m_hWnd, _T("open"), _T("https://github.com/volatilityfoundation/volatility3"),
-				NULL, NULL, SW_SHOWNORMAL);
+			if (!SystemInfoUtil::HasInternetConnection())
+			{
+				AfxMessageBox(_T("No internet connection detected. Check your connection and try again."),
+					MB_ICONWARNING);
+			}
+			else
+			{
+				ShellExecute(m_hWnd, _T("open"), _T("https://github.com/volatilityfoundation/volatility3"),
+					NULL, NULL, SW_SHOWNORMAL);
+			}
 		}
 	}
 }
