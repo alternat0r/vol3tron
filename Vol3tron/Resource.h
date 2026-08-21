@@ -66,6 +66,7 @@
 #define IDC_BTN_BROWSE_DUMPDIR          1118
 #define IDC_CHECK_AUTOANALYZE           1119
 #define IDC_CHECK_UPDATES               1120
+#define IDC_CHECK_CACHERESULTS          1121
 
 // Plugin Manager dialog controls
 #define IDC_LIST_PLUGINS                1200
@@ -108,12 +109,20 @@
 #define ID_TOOLS_PLUGINS               32779
 #define ID_TOOLS_CHECKENV              32780
 #define ID_HELP_CHECKFORUPDATES        32786
+#define ID_TOOLS_CLEARCACHE            32789
+#define ID_FILE_RECENT_PLACEHOLDER     32790
+
+// Reserved range for dynamically-populated Recent Images menu entries
+// (rebuilt at runtime by RebuildRecentImagesMenu - not a fixed .rc menu
+// item, so there's nothing to declare per-slot here beyond the base).
+#define ID_FILE_RECENT_BASE            33000
+#define ID_FILE_RECENT_MAX_COUNT       10
 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE       208
-#define _APS_NEXT_COMMAND_VALUE        32789
-#define _APS_NEXT_CONTROL_VALUE        1306
+#define _APS_NEXT_COMMAND_VALUE        32791
+#define _APS_NEXT_CONTROL_VALUE        1307
 #define _APS_NEXT_SYMED_VALUE          110
 #endif
 #endif

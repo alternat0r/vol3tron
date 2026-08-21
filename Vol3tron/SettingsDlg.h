@@ -27,6 +27,11 @@ struct AppSettings
 	// Whether to silently check GitHub for a newer release on startup.
 	bool checkForUpdatesOnStartup = true;
 
+	// Whether a successful run's raw CSV output gets cached to disk (keyed
+	// by image + plugin + extra args) and served back instead of re-running
+	// Volatility for an identical request against the same image.
+	bool cacheResultsEnabled = true;
+
 	void Load();
 	void Save() const;
 };
@@ -64,5 +69,6 @@ protected:
 	CString m_pluginCatalogUrl;
 	BOOL m_autoAnalyzePrompt;
 	BOOL m_checkForUpdates;
+	BOOL m_cacheResultsEnabled;
 	int m_invocationMode; // 0 = vol executable, 1 = python.exe + vol.py
 };

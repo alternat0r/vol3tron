@@ -7,6 +7,7 @@
 #include "HttpDownloader.h"
 #include "BannerCtrl.h"
 #include "PlaceholderEditCtrl.h"
+#include "ResultCache.h"
 #include <vector>
 #include <memory>
 
@@ -74,6 +75,8 @@ protected:
 	afx_msg void OnAppExit();
 	afx_msg void OnTabClose();
 	afx_msg void OnHelpCheckforupdates();
+	afx_msg void OnToolsClearcache();
+	afx_msg void OnRecentImage(UINT id);
 
 	afx_msg LRESULT OnRunComplete(WPARAM wParam, LPARAM lParam);
 	afx_msg LRESULT OnDownloadComplete(WPARAM wParam, LPARAM lParam);
@@ -211,6 +214,21 @@ private:
 	bool m_updateCheckSilent = true;
 	void StartUpdateCheck(bool silent);
 	void HandleUpdateCheckResult(const CHttpDownloader::Result& result);
+
+	// Recently loaded images, newest first, persisted across sessions
+	// (Settings profile) and shown under File > Recent Images so a past
+	// image doesn't need to be re-located via Browse.
+	std::vector<CString> m_recentImages;
+	void LoadRecentImages();
+	void SaveRecentImages();
+	void AddRecentImage(const CString& path);
+	void RebuildRecentImagesMenu();
+
+	// Builds a result tab from CSV text (Volatility's raw "-r csv" stdout,
+	// live or cached) using m_pendingPlugin/m_pendingImagePath/m_pendingArgs
+	// for the new tab's identity. Returns false if the text had no rows
+	// (not even a header), in which case no tab was created.
+	bool PopulateResultTabFromCsv(int runId, const CString& csvText);
 
 	bool ConfirmExit();
 };

@@ -137,6 +137,7 @@
     <ClInclude Include="BannerCtrl.h" />
     <ClInclude Include="LogoCtrl.h" />
     <ClInclude Include="PlaceholderEditCtrl.h" />
+    <ClInclude Include="ResultCache.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="pch.cpp">
@@ -160,6 +161,7 @@
     <ClCompile Include="BannerCtrl.cpp" />
     <ClCompile Include="LogoCtrl.cpp" />
     <ClCompile Include="PlaceholderEditCtrl.cpp" />
+    <ClCompile Include="ResultCache.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Vol3tron.rc" />

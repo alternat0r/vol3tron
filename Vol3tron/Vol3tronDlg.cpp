@@ -17,6 +17,7 @@
 #include "LogoCtrl.h"
 #include "HttpDownloader.h"
 #include "JsonUtil.h"
+#include "ResultCache.h"
 #pragma comment(lib, "shell32.lib")
 #pragma comment(lib, "uxtheme.lib")
 
@@ -353,6 +354,8 @@ BEGIN_MESSAGE_MAP(CVol3tronDlg, CDialogEx)
 	ON_COMMAND(ID_APP_EXIT, &CVol3tronDlg::OnAppExit)
 	ON_COMMAND(ID_TAB_CLOSE, &CVol3tronDlg::OnTabClose)
 	ON_COMMAND(ID_HELP_CHECKFORUPDATES, &CVol3tronDlg::OnHelpCheckforupdates)
+	ON_COMMAND(ID_TOOLS_CLEARCACHE, &CVol3tronDlg::OnToolsClearcache)
+	ON_COMMAND_RANGE(ID_FILE_RECENT_BASE, ID_FILE_RECENT_BASE + ID_FILE_RECENT_MAX_COUNT - 1, &CVol3tronDlg::OnRecentImage)
 	ON_MESSAGE(CProcessRunner::WM_RUN_COMPLETE, &CVol3tronDlg::OnRunComplete)
 	ON_MESSAGE(CHttpDownloader::WM_DOWNLOAD_COMPLETE, &CVol3tronDlg::OnDownloadComplete)
 END_MESSAGE_MAP()
@@ -487,6 +490,9 @@ BOOL CVol3tronDlg::OnInitDialog()
 
 	if (m_appSettings.checkForUpdatesOnStartup)
 		StartUpdateCheck(true);
+
+	LoadRecentImages();
+	RebuildRecentImagesMenu();
 
 	return TRUE;
 }
@@ -880,6 +886,7 @@ void CVol3tronDlg::BrowseForImage()
 	{
 		m_imagePath = dlg.GetPathName();
 		SetDlgItemText(IDC_EDIT_IMAGE, m_imagePath);
+		AddRecentImage(m_imagePath);
 		MaybePromptAutoAnalyze();
 	}
 }
@@ -900,6 +907,135 @@ void CVol3tronDlg::MaybePromptAutoAnalyze()
 	int runId = m_nextRunId++;
 	CString cmd = BuildCommandLine(runId, kAutoAnalyzePlugin, CString());
 	StartRun(runId, kAutoAnalyzePlugin, CString(), cmd);
+}
+
+void CVol3tronDlg::LoadRecentImages()
+{
+	m_recentImages.clear();
+	CWinApp* app = AfxGetApp();
+	int count = app->GetProfileInt(_T("RecentImages"), _T("Count"), 0);
+	count = (std::min)(count, ID_FILE_RECENT_MAX_COUNT);
+	for (int i = 0; i < count; ++i)
+	{
+		CString key;
+		key.Format(_T("Image%d"), i);
+		CString path = app->GetProfileString(_T("RecentImages"), key, _T(""));
+		if (!path.IsEmpty())
+			m_recentImages.push_back(path);
+	}
+}
+
+void CVol3tronDlg::SaveRecentImages()
+{
+	CWinApp* app = AfxGetApp();
+	app->WriteProfileInt(_T("RecentImages"), _T("Count"), static_cast<int>(m_recentImages.size()));
+	for (size_t i = 0; i < m_recentImages.size(); ++i)
+	{
+		CString key;
+		key.Format(_T("Image%d"), static_cast<int>(i));
+		app->WriteProfileString(_T("RecentImages"), key, m_recentImages[i]);
+	}
+}
+
+void CVol3tronDlg::AddRecentImage(const CString& path)
+{
+	for (size_t i = 0; i < m_recentImages.size(); ++i)
+	{
+		if (m_recentImages[i].CompareNoCase(path) == 0)
+		{
+			m_recentImages.erase(m_recentImages.begin() + i);
+			break;
+		}
+	}
+	m_recentImages.insert(m_recentImages.begin(), path);
+	if (static_cast<int>(m_recentImages.size()) > ID_FILE_RECENT_MAX_COUNT)
+		m_recentImages.resize(ID_FILE_RECENT_MAX_COUNT);
+
+	SaveRecentImages();
+	RebuildRecentImagesMenu();
+}
+
+void CVol3tronDlg::RebuildRecentImagesMenu()
+{
+	CMenu* pMainMenu = GetMenu();
+	if (pMainMenu == nullptr)
+		return;
+
+	// Position, not lookup-by-ID: File's own structure (Open Image, then
+	// this submenu) is fixed at design time in Vol3tron.rc, and looking the
+	// submenu up by an ID inside it would break the moment this method first
+	// replaces the placeholder item with real entries.
+	CMenu* pFileMenu = pMainMenu->GetSubMenu(0);
+	if (pFileMenu == nullptr)
+		return;
+	CMenu* pRecentMenu = pFileMenu->GetSubMenu(1);
+	if (pRecentMenu == nullptr)
+		return;
+
+	while (pRecentMenu->GetMenuItemCount() > 0)
+		pRecentMenu->RemoveMenu(0, MF_BYPOSITION);
+
+	if (m_recentImages.empty())
+	{
+		pRecentMenu->AppendMenu(MF_STRING | MF_GRAYED, ID_FILE_RECENT_PLACEHOLDER, _T("(none yet)"));
+		return;
+	}
+
+	for (size_t i = 0; i < m_recentImages.size(); ++i)
+	{
+		// Truncate very long paths from the middle - the drive/start and the
+		// filename/end are what actually distinguish entries in practice,
+		// and an untruncated full path can make the menu absurdly wide.
+		CString display = m_recentImages[i];
+		const int kMaxLen = 80;
+		if (display.GetLength() > kMaxLen)
+		{
+			const int kKeepEnd = 40;
+			int keepStart = kMaxLen - kKeepEnd - 3;
+			display = display.Left(keepStart) + _T("...") + display.Right(kKeepEnd);
+		}
+		// '&' isn't meaningful in a file path, but is a menu mnemonic escape
+		// character - an unescaped one would vanish (or misplace an underline).
+		display.Replace(_T("&"), _T("&&"));
+
+		CString label;
+		label.Format(_T("&%d %s"), static_cast<int>((i + 1) % 10), (LPCTSTR)display);
+		pRecentMenu->AppendMenu(MF_STRING, ID_FILE_RECENT_BASE + static_cast<UINT>(i), label);
+	}
+}
+
+void CVol3tronDlg::OnRecentImage(UINT id)
+{
+	size_t index = id - ID_FILE_RECENT_BASE;
+	if (index >= m_recentImages.size())
+		return;
+
+	CString path = m_recentImages[index];
+	if (GetFileAttributes(path) == INVALID_FILE_ATTRIBUTES)
+	{
+		AfxMessageBox(_T("That image can no longer be found:\r\n") + path +
+			_T("\r\n\r\nRemoving it from Recent Images."), MB_ICONWARNING);
+		m_recentImages.erase(m_recentImages.begin() + index);
+		SaveRecentImages();
+		RebuildRecentImagesMenu();
+		return;
+	}
+
+	m_imagePath = path;
+	SetDlgItemText(IDC_EDIT_IMAGE, m_imagePath);
+	AddRecentImage(m_imagePath); // Moves it to the front of the list.
+	MaybePromptAutoAnalyze();
+}
+
+void CVol3tronDlg::OnToolsClearcache()
+{
+	if (AfxMessageBox(_T("Delete all cached plugin results?\r\n\r\n")
+		_T("This can't be undone - future runs will re-invoke Volatility as usual."),
+		MB_YESNO | MB_ICONQUESTION) != IDYES)
+		return;
+
+	ResultCache::ClearAll();
+	SetStatusText(_T("Result cache cleared."));
 }
 
 void CVol3tronDlg::OnBnClickedBtnBrowse() { BrowseForImage(); }
@@ -1037,11 +1173,24 @@ void CVol3tronDlg::OnRunRunplugin()
 
 void CVol3tronDlg::StartRun(int runId, const CString& plugin, const CString& extraArgs, const CString& cmd)
 {
-	m_activeRunId = runId;
-	m_runStartTick = GetTickCount();
 	m_pendingImagePath = m_imagePath;
 	m_pendingPlugin = plugin;
 	m_pendingArgs = extraArgs;
+
+	CString cachedCsv;
+	if (m_appSettings.cacheResultsEnabled && ResultCache::TryLoad(m_imagePath, plugin, extraArgs, cachedCsv))
+	{
+		// A cache hit never touches m_activeRunId/UpdateRunButtonsState(true)
+		// or CProcessRunner - there's no real process in flight, so nothing
+		// for Cancel to do and no marquee to show.
+		bool hasRows = PopulateResultTabFromCsv(runId, cachedCsv);
+		SetStatusText(hasRows ? _T("Loaded from cache.") : _T("Loaded from cache (no rows)."));
+		AppendHistoryEntry(runId, m_imagePath, plugin, extraArgs, 0, _T("Cached"));
+		return;
+	}
+
+	m_activeRunId = runId;
+	m_runStartTick = GetTickCount();
 
 	UpdateRunButtonsState(true);
 	SetStatusText(_T("Running: ") + cmd);
@@ -1159,35 +1308,45 @@ LRESULT CVol3tronDlg::OnRunComplete(WPARAM wParam, LPARAM lParam)
 
 	if (!result->launchFailed)
 	{
-		std::vector<CsvUtil::CsvRow> parsedRows;
-		CsvUtil::ParseDocument(result->stdOut, parsedRows);
-
-		if (!parsedRows.empty())
-		{
-			ResultTab* tab = CreateResultTab(runId, m_pendingPlugin, m_pendingImagePath, m_pendingArgs);
-			tab->headers.assign(parsedRows[0].begin(), parsedRows[0].end());
-			tab->rows.assign(parsedRows.begin() + 1, parsedRows.end());
-			SetupColumns(tab);
-			PopulateListFromRows(tab, _T(""));
-
-			CString labelWithCount;
-			labelWithCount.Format(_T("%s (%d)"), (LPCTSTR)m_pendingPlugin, (int)tab->rows.size());
-			int idx = static_cast<int>(m_tabs.size()) - 1;
-			TCITEM item = {};
-			item.mask = TCIF_TEXT;
-			item.pszText = labelWithCount.GetBuffer(labelWithCount.GetLength());
-			m_tabResults.SetItem(idx, &item);
-			labelWithCount.ReleaseBuffer();
-		}
-		else if (result->exitCode == 0 && !result->cancelled)
-		{
+		bool hasRows = PopulateResultTabFromCsv(runId, result->stdOut);
+		if (!hasRows && result->exitCode == 0 && !result->cancelled)
 			SetStatusText(_T("Plugin produced no rows."));
-		}
+
+		// Only a clean, uncancelled run is trustworthy enough to cache -
+		// ResultCache::Store itself also refuses anything that looks like it
+		// writes files as a side effect (dumpfiles, procdump, moddump, --dump).
+		if (m_appSettings.cacheResultsEnabled && result->exitCode == 0 && !result->cancelled)
+			ResultCache::Store(m_pendingImagePath, m_pendingPlugin, m_pendingArgs, result->stdOut);
 	}
 
 	AppendHistoryEntry(runId, m_pendingImagePath, m_pendingPlugin, m_pendingArgs, durationMs, status);
 
 	return 0;
+}
+
+bool CVol3tronDlg::PopulateResultTabFromCsv(int runId, const CString& csvText)
+{
+	std::vector<CsvUtil::CsvRow> parsedRows;
+	CsvUtil::ParseDocument(csvText, parsedRows);
+
+	if (parsedRows.empty())
+		return false;
+
+	ResultTab* tab = CreateResultTab(runId, m_pendingPlugin, m_pendingImagePath, m_pendingArgs);
+	tab->headers.assign(parsedRows[0].begin(), parsedRows[0].end());
+	tab->rows.assign(parsedRows.begin() + 1, parsedRows.end());
+	SetupColumns(tab);
+	PopulateListFromRows(tab, _T(""));
+
+	CString labelWithCount;
+	labelWithCount.Format(_T("%s (%d)"), (LPCTSTR)m_pendingPlugin, (int)tab->rows.size());
+	int idx = static_cast<int>(m_tabs.size()) - 1;
+	TCITEM item = {};
+	item.mask = TCIF_TEXT;
+	item.pszText = labelWithCount.GetBuffer(labelWithCount.GetLength());
+	m_tabResults.SetItem(idx, &item);
+	labelWithCount.ReleaseBuffer();
+	return true;
 }
 
 CVol3tronDlg::ResultTab* CVol3tronDlg::CreateResultTab(int runId, const CString& plugin,

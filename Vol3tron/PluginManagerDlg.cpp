@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <atlconv.h>
 #include <shellapi.h>
+#include <vector>
 #pragma comment(lib, "shell32.lib")
 
 namespace
@@ -253,12 +254,19 @@ void CPluginManagerDlg::OnBnClickedRemovePlugin()
 		return;
 
 	CString folder = PluginStore::GetPluginFolder(p.id);
-	CString doubleNulTerminated = folder;
-	doubleNulTerminated.Append(_T("\0"), 1);
+
+	// SHFILEOPSTRUCT::pFrom needs a buffer holding a list of paths, each
+	// null-terminated, with one MORE null terminating the whole list.
+	// CString's own implicit terminator only ever accounts for the first
+	// one - appending an embedded '\0' as "content" doesn't reliably leave a
+	// second real null right after it (whatever happens to follow in the
+	// buffer is uninitialized), so build the buffer explicitly instead.
+	std::vector<TCHAR> buf(static_cast<size_t>(folder.GetLength()) + 2, _T('\0'));
+	memcpy(buf.data(), (LPCTSTR)folder, static_cast<size_t>(folder.GetLength()) * sizeof(TCHAR));
 
 	SHFILEOPSTRUCT op = {};
 	op.wFunc = FO_DELETE;
-	op.pFrom = doubleNulTerminated.GetString();
+	op.pFrom = buf.data();
 	op.fFlags = FOF_NO_UI | FOF_NOCONFIRMATION;
 	SHFileOperation(&op);
 
