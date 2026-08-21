@@ -87,6 +87,7 @@ private:
 	CTabCtrl m_tabResults;
 	CListCtrl m_listHistory;
 	CProgressCtrl m_progressRun;
+	CStatic m_welcomePanel;
 	CFont m_tabBoldFont;
 
 	CString m_imagePath;
@@ -144,6 +145,7 @@ private:
 	PluginCatalog::TargetOS GetSelectedPlatform() const;
 	void UpdateRunButtonsState(bool running);
 	void SetStatusText(const CString& text);
+	void UpdateWelcomePanelVisibility();
 	void BrowseForImage();
 	CString BuildCommandLine(int runId, const CString& plugin, const CString& extraArgs) const;
 	ResultTab* CreateResultTab(int runId, const CString& plugin, const CString& imagePath, const CString& extraArgs);

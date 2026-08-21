@@ -11,6 +11,8 @@
 #include "PluginStore.h"
 #include "PdfUtil.h"
 #include "ResultListCtrl.h"
+#include "Version.h"
+#include "SystemInfoUtil.h"
 #pragma comment(lib, "shell32.lib")
 #pragma comment(lib, "uxtheme.lib")
 
@@ -218,6 +220,25 @@ BOOL CVol3tronDlg::OnInitDialog()
 	m_tabResults.AdjustRect(FALSE, &m_tabDisplayRect);
 
 	CaptureLayoutMetrics();
+
+	// Fills the otherwise-empty tab area before any plugin has been run,
+	// so a fresh launch doesn't look like a blank/broken window. Hidden as
+	// soon as the first result tab appears (see UpdateWelcomePanelVisibility).
+	{
+		CString welcomeText;
+		welcomeText.Format(
+			_T("Vol3tron %hs\r\n")
+			_T("Volatility 3 GUI\r\n")
+			_T("\r\n")
+			_T("Operating System: %s\r\n")
+			_T("\r\n")
+			_T("Choose a memory image and a plugin above, then click Run.\r\n")
+			_T("Results will appear here, one tab per run."),
+			VER_FILEVERSION_STR, (LPCTSTR)SystemInfoUtil::GetOSDisplayString());
+
+		m_welcomePanel.Create(welcomeText, WS_CHILD | WS_VISIBLE | SS_CENTER | SS_NOPREFIX,
+			m_tabDisplayRect, &m_tabResults, IDC_STATIC);
+	}
 
 	UpdateRunButtonsState(false);
 	SetStatusText(_T("Ready. Choose a memory image and a plugin, then click Run."));
@@ -446,6 +467,8 @@ void CVol3tronDlg::LayoutControls()
 	m_tabResults.AdjustRect(FALSE, &m_tabDisplayRect);
 	for (auto& tab : m_tabs)
 		tab->pList->MoveWindow(&m_tabDisplayRect);
+	if (::IsWindow(m_welcomePanel.GetSafeHwnd()))
+		m_welcomePanel.MoveWindow(&m_tabDisplayRect);
 
 	// tabRc.top + newTabHeight rather than newTabBottom, so this still lines
 	// up correctly in the (rare) case AtLeast() clamped the tab height.
@@ -483,6 +506,11 @@ void CVol3tronDlg::LayoutControls()
 	// always matches the geometry just computed above.
 	Invalidate();
 	UpdateWindow();
+}
+
+void CVol3tronDlg::UpdateWelcomePanelVisibility()
+{
+	m_welcomePanel.ShowWindow(m_tabs.empty() ? SW_SHOW : SW_HIDE);
 }
 
 void CVol3tronDlg::UpdateRunButtonsState(bool running)
@@ -780,6 +808,7 @@ CVol3tronDlg::ResultTab* CVol3tronDlg::CreateResultTab(int runId, const CString&
 	m_tabs.push_back(std::move(tab));
 	ResultTab* raw = m_tabs.back().get();
 
+	UpdateWelcomePanelVisibility();
 	SelectTab(newIndex);
 
 	return raw;
@@ -839,6 +868,7 @@ void CVol3tronDlg::CloseTab(int index)
 	m_tabResults.DeleteItem(index);
 	m_tabs.erase(m_tabs.begin() + index);
 
+	UpdateWelcomePanelVisibility();
 	RefreshActiveTabView();
 }
 

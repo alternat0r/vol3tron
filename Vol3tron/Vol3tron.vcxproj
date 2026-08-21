@@ -124,6 +124,8 @@
     <ClInclude Include="PdfUtil.h" />
     <ClInclude Include="ClipboardUtil.h" />
     <ClInclude Include="ResultListCtrl.h" />
+    <ClInclude Include="Version.h" />
+    <ClInclude Include="SystemInfoUtil.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="pch.cpp">
@@ -143,6 +145,7 @@
     <ClCompile Include="PdfUtil.cpp" />
     <ClCompile Include="ClipboardUtil.cpp" />
     <ClCompile Include="ResultListCtrl.cpp" />
+    <ClCompile Include="SystemInfoUtil.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Vol3tron.rc" />
