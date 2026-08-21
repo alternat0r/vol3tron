@@ -137,6 +137,7 @@ void CVol3tronDlg::DoDataExchange(CDataExchange* pDX)
 	DDX_Control(pDX, IDC_TAB_RESULTS, m_tabResults);
 	DDX_Control(pDX, IDC_LIST_HISTORY, m_listHistory);
 	DDX_Control(pDX, IDC_PROGRESS_RUN, m_progressRun);
+	DDX_Control(pDX, IDC_STATIC_BANNER, m_banner);
 }
 
 BEGIN_MESSAGE_MAP(CVol3tronDlg, CDialogEx)
@@ -430,11 +431,20 @@ void CVol3tronDlg::LayoutControls()
 	CWnd* pHistoryList = GetDlgItem(IDC_LIST_HISTORY);
 	CWnd* pStatus = GetDlgItem(IDC_STATIC_STATUS);
 	CWnd* pProgress = GetDlgItem(IDC_PROGRESS_RUN);
+	CWnd* pBanner = GetDlgItem(IDC_STATIC_BANNER);
 
 	if (pBrowse == nullptr)
 		return;
 
 	CRect rc;
+
+	// Only the width tracks the window; height and position stay exactly as
+	// designed, so the banner's own left-anchored bitmap never moves or
+	// rescales - just the plain white fill to its right grows or shrinks.
+	pBanner->GetWindowRect(&rc);
+	ScreenToClient(&rc);
+	pBanner->SetWindowPos(NULL, 0, 0, AtLeast(20, client.right - m_rightMargin - rc.left), rc.Height(),
+		SWP_NOMOVE | SWP_NOZORDER | SWP_NOCOPYBITS);
 
 	pBrowse->GetWindowRect(&rc);
 	ScreenToClient(&rc);

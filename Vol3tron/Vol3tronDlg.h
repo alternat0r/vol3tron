@@ -4,6 +4,7 @@
 #include "CsvUtil.h"
 #include "PluginCatalog.h"
 #include "ProcessRunner.h"
+#include "BannerCtrl.h"
 #include <vector>
 #include <memory>
 
@@ -94,6 +95,7 @@ private:
 	CTabCtrl m_tabResults;
 	CListCtrl m_listHistory;
 	CProgressCtrl m_progressRun;
+	CBannerCtrl m_banner;
 	CStatic m_welcomePanel;
 	CFont m_tabBoldFont;
 	CFont m_runButtonBoldFont;

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="logo.png" width="388" alt="Vol3tron logo">
+  <img src="images/logo.png" width="388" alt="Vol3tron logo">
 </p>
 
 # Vol3tron
@@ -7,6 +7,10 @@
 An unofficial Windows GUI front-end for [Volatility 3](https://github.com/volatilityfoundation/volatility3), written in MFC (Visual C++ 2019). Not affiliated with the Volatility Foundation.
 
 Vol3tron doesn't reimplement any memory-forensics logic — it shells out to your existing Volatility 3 install (`vol.exe`, or `python.exe vol.py`), asking it for `-r csv` output, and renders that into a sortable/filterable grid with per-run tabs, a run history, and CSV export.
+
+<p align="center">
+  <img src="images/screenshot.png" width="700" alt="Vol3tron main window">
+</p>
 
 ## Features
 

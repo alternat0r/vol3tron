@@ -7,6 +7,9 @@
 // Icons
 #define IDR_MAINFRAME                   128
 
+// Bitmaps
+#define IDB_BANNER                      130
+
 // Dialogs
 #define IDD_VOL3TRON_DIALOG            102
 #define IDD_ABOUTBOX                    103
@@ -38,6 +41,7 @@
 #define IDC_COMBO_PLATFORM             1017
 #define IDC_STATIC_PLATFORM_LABEL      1018
 #define IDC_PROGRESS_RUN               1019
+#define IDC_STATIC_BANNER              1020
 
 // Settings dialog controls
 #define IDC_RADIO_VOLEXE                1100
