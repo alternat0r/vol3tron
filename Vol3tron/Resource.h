@@ -55,6 +55,9 @@
 #define IDC_STATIC_EXTRA_LABEL          1113
 #define IDC_EDIT_CATALOG_URL            1114
 #define IDC_STATIC_CATALOG_URL_LABEL    1115
+#define IDC_STATIC_DUMPDIR_LABEL        1116
+#define IDC_EDIT_DUMPDIR                1117
+#define IDC_BTN_BROWSE_DUMPDIR          1118
 
 // Plugin Manager dialog controls
 #define IDC_LIST_PLUGINS                1200
@@ -87,7 +90,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE       207
 #define _APS_NEXT_COMMAND_VALUE        32781
-#define _APS_NEXT_CONTROL_VALUE        1255
+#define _APS_NEXT_CONTROL_VALUE        1258
 #define _APS_NEXT_SYMED_VALUE          110
 #endif
 #endif

@@ -136,7 +136,7 @@ private:
 	void UpdateRunButtonsState(bool running);
 	void SetStatusText(const CString& text);
 	void BrowseForImage();
-	CString BuildCommandLine(const CString& plugin, const CString& extraArgs) const;
+	CString BuildCommandLine(int runId, const CString& plugin, const CString& extraArgs) const;
 	ResultTab* CreateResultTab(int runId, const CString& plugin, const CString& imagePath, const CString& extraArgs);
 	void SetupColumns(ResultTab* tab);
 	ResultTab* GetActiveTab();

@@ -3,6 +3,20 @@
 #include "SettingsDlg.h"
 #include <afxdlgs.h>
 
+namespace
+{
+	// %LOCALAPPDATA%\Vol3tron\Dumps - used as the default dump output
+	// directory when the user hasn't set one, mirroring how PluginStore
+	// locates its own per-user storage folder.
+	CString DefaultDumpOutputDir()
+	{
+		TCHAR buf[MAX_PATH] = {};
+		DWORD len = GetEnvironmentVariable(_T("LOCALAPPDATA"), buf, MAX_PATH);
+		CString root = (len > 0 && len < MAX_PATH) ? CString(buf) : CString(_T("."));
+		return root + _T("\\Vol3tron\\Dumps");
+	}
+}
+
 void AppSettings::Load()
 {
 	CWinApp* app = AfxGetApp();
@@ -13,6 +27,7 @@ void AppSettings::Load()
 	symbolPath = app->GetProfileString(_T("Settings"), _T("SymbolPath"), _T(""));
 	extraGlobalArgs = app->GetProfileString(_T("Settings"), _T("ExtraGlobalArgs"), _T(""));
 	pluginCatalogUrl = app->GetProfileString(_T("Settings"), _T("PluginCatalogUrl"), _T(""));
+	dumpOutputDir = app->GetProfileString(_T("Settings"), _T("DumpOutputDir"), DefaultDumpOutputDir());
 }
 
 void AppSettings::Save() const
@@ -25,6 +40,7 @@ void AppSettings::Save() const
 	app->WriteProfileString(_T("Settings"), _T("SymbolPath"), symbolPath);
 	app->WriteProfileString(_T("Settings"), _T("ExtraGlobalArgs"), extraGlobalArgs);
 	app->WriteProfileString(_T("Settings"), _T("PluginCatalogUrl"), pluginCatalogUrl);
+	app->WriteProfileString(_T("Settings"), _T("DumpOutputDir"), dumpOutputDir);
 }
 
 CSettingsDlg::CSettingsDlg(CWnd* pParent /*=nullptr*/)
@@ -40,6 +56,7 @@ void CSettingsDlg::DoDataExchange(CDataExchange* pDX)
 	DDX_Text(pDX, IDC_EDIT_SCRIPT_PYTHON, m_scriptPythonPath);
 	DDX_Text(pDX, IDC_EDIT_VOLSCRIPT, m_volScriptPath);
 	DDX_Text(pDX, IDC_EDIT_SYMBOLPATH, m_symbolPath);
+	DDX_Text(pDX, IDC_EDIT_DUMPDIR, m_dumpOutputDir);
 	DDX_Text(pDX, IDC_EDIT_EXTRAGLOBALARGS, m_extraGlobalArgs);
 	DDX_Text(pDX, IDC_EDIT_CATALOG_URL, m_pluginCatalogUrl);
 	DDX_Radio(pDX, IDC_RADIO_VOLEXE, m_invocationMode);
@@ -50,6 +67,7 @@ BEGIN_MESSAGE_MAP(CSettingsDlg, CDialogEx)
 	ON_BN_CLICKED(IDC_BTN_BROWSE_SCRIPT_PYTHON, &CSettingsDlg::OnBnClickedBrowseScriptPython)
 	ON_BN_CLICKED(IDC_BTN_BROWSE_VOLSCRIPT, &CSettingsDlg::OnBnClickedBrowseVolscript)
 	ON_BN_CLICKED(IDC_BTN_BROWSE_SYMBOLPATH, &CSettingsDlg::OnBnClickedBrowseSymbolpath)
+	ON_BN_CLICKED(IDC_BTN_BROWSE_DUMPDIR, &CSettingsDlg::OnBnClickedBrowseDumpdir)
 END_MESSAGE_MAP()
 
 BOOL CSettingsDlg::OnInitDialog()
@@ -58,6 +76,7 @@ BOOL CSettingsDlg::OnInitDialog()
 	m_scriptPythonPath = m_settings.scriptPythonPath;
 	m_volScriptPath = m_settings.volScriptPath;
 	m_symbolPath = m_settings.symbolPath;
+	m_dumpOutputDir = m_settings.dumpOutputDir;
 	m_extraGlobalArgs = m_settings.extraGlobalArgs;
 	m_pluginCatalogUrl = m_settings.pluginCatalogUrl;
 	m_invocationMode = m_settings.useVolExecutable ? 0 : 1;
@@ -75,6 +94,7 @@ void CSettingsDlg::OnOK()
 	m_settings.scriptPythonPath = m_scriptPythonPath;
 	m_settings.volScriptPath = m_volScriptPath;
 	m_settings.symbolPath = m_symbolPath;
+	m_settings.dumpOutputDir = m_dumpOutputDir;
 	m_settings.extraGlobalArgs = m_extraGlobalArgs;
 	m_settings.pluginCatalogUrl = m_pluginCatalogUrl;
 	m_settings.useVolExecutable = (m_invocationMode == 0);
@@ -124,6 +144,16 @@ void CSettingsDlg::OnBnClickedBrowseSymbolpath()
 	if (dlg.DoModal() == IDOK)
 	{
 		m_symbolPath = dlg.GetPathName();
+		UpdateData(FALSE);
+	}
+}
+
+void CSettingsDlg::OnBnClickedBrowseDumpdir()
+{
+	CFolderPickerDialog dlg(m_dumpOutputDir, 0, this);
+	if (dlg.DoModal() == IDOK)
+	{
+		m_dumpOutputDir = dlg.GetPathName();
 		UpdateData(FALSE);
 	}
 }

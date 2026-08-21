@@ -12,6 +12,12 @@ struct AppSettings
 	CString symbolPath;                // optional, passed as -s
 	CString extraGlobalArgs;           // inserted before the plugin name on every run
 
+	// Root directory for plugins that dump files (dumpfiles, procdump,
+	// moddump, ...); each run gets its own timestamped subfolder under this,
+	// passed as -o, so dumped files don't land in Vol3tron's working
+	// directory or collide between runs.
+	CString dumpOutputDir;
+
 	CString pluginCatalogUrl;          // default URL for Tools > Manage Plugins > Browse Catalog
 
 	void Load();
@@ -38,6 +44,7 @@ protected:
 	afx_msg void OnBnClickedBrowseScriptPython();
 	afx_msg void OnBnClickedBrowseVolscript();
 	afx_msg void OnBnClickedBrowseSymbolpath();
+	afx_msg void OnBnClickedBrowseDumpdir();
 
 	DECLARE_MESSAGE_MAP()
 
@@ -45,6 +52,7 @@ protected:
 	CString m_scriptPythonPath;
 	CString m_volScriptPath;
 	CString m_symbolPath;
+	CString m_dumpOutputDir;
 	CString m_extraGlobalArgs;
 	CString m_pluginCatalogUrl;
 	int m_invocationMode; // 0 = vol executable, 1 = python.exe + vol.py

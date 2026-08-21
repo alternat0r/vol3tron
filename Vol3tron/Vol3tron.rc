@@ -92,7 +92,7 @@ BEGIN
     LTEXT           "Ready.", IDC_STATIC_STATUS, 7, 429, 606, 14, SS_LEFT | SS_SUNKEN | WS_BORDER
 END
 
-IDD_SETTINGS_DIALOG DIALOGEX 0, 0, 460, 220
+IDD_SETTINGS_DIALOG DIALOGEX 0, 0, 460, 240
 STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Vol3tron Settings"
 FONT 9, "Segoe UI", 400, 0, 0x1
@@ -113,17 +113,21 @@ BEGIN
     EDITTEXT        IDC_EDIT_SYMBOLPATH, 132, 88, 254, 14, ES_AUTOHSCROLL
     PUSHBUTTON      "Browse...", IDC_BTN_BROWSE_SYMBOLPATH, 392, 88, 60, 14
 
-    LTEXT           "Extra global arguments:", IDC_STATIC_EXTRA_LABEL, 7, 110, 120, 8
-    EDITTEXT        IDC_EDIT_EXTRAGLOBALARGS, 132, 108, 320, 14, ES_AUTOHSCROLL
+    LTEXT           "Dumped file output directory:", IDC_STATIC_DUMPDIR_LABEL, 7, 110, 120, 8
+    EDITTEXT        IDC_EDIT_DUMPDIR, 132, 108, 254, 14, ES_AUTOHSCROLL
+    PUSHBUTTON      "Browse...", IDC_BTN_BROWSE_DUMPDIR, 392, 108, 60, 14
 
-    LTEXT           "Global arguments are inserted before the plugin name on every run (e.g. -vvv). Symbol table path is passed as -s.", IDC_STATIC, 7, 128, 440, 18
+    LTEXT           "Extra global arguments:", IDC_STATIC_EXTRA_LABEL, 7, 130, 120, 8
+    EDITTEXT        IDC_EDIT_EXTRAGLOBALARGS, 132, 128, 320, 14, ES_AUTOHSCROLL
 
-    LTEXT           "Plugin catalog URL:", IDC_STATIC_CATALOG_URL_LABEL, 7, 150, 120, 8
-    EDITTEXT        IDC_EDIT_CATALOG_URL, 132, 148, 320, 14, ES_AUTOHSCROLL
-    LTEXT           "Used by Tools > Manage Plugins > Browse Catalog. Leave blank and paste a URL there instead if you'd rather not save one.", IDC_STATIC, 7, 166, 440, 18
+    LTEXT           "Global arguments are inserted before the plugin name on every run (e.g. -vvv). Symbol table path is passed as -s. Plugins that dump files (dumpfiles, procdump, moddump, ...) write into their own timestamped subfolder under the dump directory, passed as -o.", IDC_STATIC, 7, 148, 440, 26
 
-    DEFPUSHBUTTON   "OK", IDOK, 334, 195, 55, 16
-    PUSHBUTTON      "Cancel", IDCANCEL, 396, 195, 55, 16
+    LTEXT           "Plugin catalog URL:", IDC_STATIC_CATALOG_URL_LABEL, 7, 178, 120, 8
+    EDITTEXT        IDC_EDIT_CATALOG_URL, 132, 176, 320, 14, ES_AUTOHSCROLL
+    LTEXT           "Used by Tools > Manage Plugins > Browse Catalog. Leave blank and paste a URL there instead if you'd rather not save one.", IDC_STATIC, 7, 194, 440, 18
+
+    DEFPUSHBUTTON   "OK", IDOK, 334, 215, 55, 16
+    PUSHBUTTON      "Cancel", IDCANCEL, 396, 215, 55, 16
 END
 
 IDD_PLUGIN_MANAGER_DIALOG DIALOGEX 0, 0, 520, 285

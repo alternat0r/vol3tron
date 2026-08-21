@@ -469,7 +469,7 @@ void CVol3tronDlg::BrowseForImage()
 void CVol3tronDlg::OnBnClickedBtnBrowse() { BrowseForImage(); }
 void CVol3tronDlg::OnFileOpenimage() { BrowseForImage(); }
 
-CString CVol3tronDlg::BuildCommandLine(const CString& plugin, const CString& extraArgs) const
+CString CVol3tronDlg::BuildCommandLine(int runId, const CString& plugin, const CString& extraArgs) const
 {
 	CString cmd;
 	if (m_appSettings.useVolExecutable)
@@ -504,6 +504,28 @@ CString CVol3tronDlg::BuildCommandLine(const CString& plugin, const CString& ext
 	CString imgPiece;
 	imgPiece.Format(_T(" -f \"%s\" -r csv"), (LPCTSTR)m_imagePath);
 	cmd += imgPiece;
+
+	// Plugins that dump files (dumpfiles, procdump, moddump, ...) write into
+	// whatever -o points at, defaulting to Vol3tron's own working directory
+	// if omitted. Give every run its own timestamped subfolder under the
+	// configured dump directory so dumped files land somewhere dedicated and
+	// don't collide between runs.
+	CString dumpRoot = m_appSettings.dumpOutputDir;
+	dumpRoot.Trim();
+	if (!dumpRoot.IsEmpty())
+	{
+		CString timestamp = PluginStore::CurrentIsoTimestamp().Mid(0, 19);
+		timestamp.Replace(_T(':'), _T('-'));
+
+		CString runDir;
+		runDir.Format(_T("%s\\%s_run%d_%s"), (LPCTSTR)dumpRoot,
+			(LPCTSTR)timestamp, runId, (LPCTSTR)plugin);
+		PluginStore::EnsureDirectoryExists(runDir);
+
+		CString outPiece;
+		outPiece.Format(_T(" -o \"%s\""), (LPCTSTR)runDir);
+		cmd += outPiece;
+	}
 
 	CString extraGlobal = m_appSettings.extraGlobalArgs;
 	extraGlobal.Trim();
@@ -556,9 +578,9 @@ void CVol3tronDlg::OnRunRunplugin()
 	GetDlgItemText(IDC_EDIT_ARGS, extraArgs);
 	extraArgs.Trim();
 
-	CString cmd = BuildCommandLine(plugin, extraArgs);
-
 	int runId = m_nextRunId++;
+	CString cmd = BuildCommandLine(runId, plugin, extraArgs);
+
 	m_activeRunId = runId;
 	m_runStartTick = GetTickCount();
 	m_pendingImagePath = m_imagePath;
