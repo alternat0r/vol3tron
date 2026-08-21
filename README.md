@@ -8,6 +8,20 @@ An unofficial Windows GUI front-end for [Volatility 3](https://github.com/volati
 
 Vol3tron doesn't reimplement any memory-forensics logic — it shells out to your existing Volatility 3 install (`vol.exe`, or `python.exe vol.py`), asking it for `-r csv` output, and renders that into a sortable/filterable grid with per-run tabs, a run history, and CSV export.
 
+## Features
+
+- Run any Volatility 3 plugin against a memory image from a native Windows GUI — no command line needed.
+- Platform filter (Windows / Linux / macOS / All) narrows the plugin picker to what's actually relevant.
+- Results land in a sortable, live-filterable grid, one per run, each in its own closable tab — run several plugins side by side without losing earlier output.
+- Run history panel; double-click a past run to jump back to its tab if it's still open.
+- Export the current tab or every open tab to CSV.
+- Works with either a pip-installed `vol.exe` launcher or a `python.exe` + `vol.py` source checkout — switch anytime in Settings.
+- Third-party plugin manager: import a local `.py` file, or browse a hash-verified JSON catalog and install from it. Every install lands disabled by default, with an explicit trust warning (source, SHA-256) before you enable one — Volatility executes plugin code with your privileges.
+- Automatic Python / Volatility 3 environment checks on startup, with one-click fixes (open the Python download page, `pip install volatility3`) when something's missing.
+- Resizable (down to 800×600) and draggable from anywhere on the window, not just the title bar.
+- Confirms before exiting — including via Esc, which an MFC dialog would otherwise close immediately with zero warning — and calls it out explicitly if a plugin is still running.
+- Statically linked, portable single `.exe` (~2.6MB): no installer, no VC++ Redistributable, no other files to ship.
+
 ## Building
 
 Requirements: Visual Studio 2019 with the "Desktop development with C++" workload and the MFC/ATL components.
