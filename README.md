@@ -81,6 +81,10 @@ Nothing is ever installed without asking first — same rule as the plugin catal
 - Plugins that dump files (`windows.dumpfiles.DumpFiles`, `procdump`, `moddump`, and similar) are passed `-o` pointing at a fresh, timestamped subfolder per run under Settings > "Dumped file output directory" (`%LOCALAPPDATA%\Vol3tron\Dumps` by default), instead of Volatility's own default of dumping into whatever directory Vol3tron happened to be launched from.
 - Exiting always asks for confirmation first — via File > Exit, the title bar's Close button, the system menu, or the Esc key (which otherwise closes an MFC dialog immediately with no prompt at all). If a plugin is currently running, the prompt says so explicitly and warns that exiting cancels it and loses its results.
 
+## Feedback
+
+Found a bug, have a suggestion, or an idea for a feature? Feel free to open an issue on [GitHub](https://github.com/alternat0r/vol3tron/issues) — all of it is welcome.
+
 ## License
 
 Vol3tron itself is [MIT licensed](LICENSE). That covers this repo's own code only — it doesn't bundle or redistribute Volatility 3 (which has its own, separate license) or any third-party plugin; the plugin catalog just links to plugin authors' own repos, each under whatever license they chose.
