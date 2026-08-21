@@ -228,10 +228,41 @@ BOOL CVol3tronDlg::OnInitDialog()
 		pRunBtn->SetFont(&m_runButtonBoldFont);
 	}
 
+	// Hint text shown only while each field is empty (Win32's native
+	// placeholder equivalent) - disappears the moment there's real content,
+	// same as an HTML input's placeholder attribute. bDrawFocused=TRUE keeps
+	// it showing while focused-but-empty (matching real placeholder
+	// behavior). Memory image doesn't get one: EM_SETCUEBANNER has no effect
+	// on ES_READONLY edit controls (a documented Win32 limitation), and that
+	// field is deliberately read-only (populated only via Browse).
+	GetDlgItem(IDC_EDIT_ARGS)->SendMessage(EM_SETCUEBANNER, (WPARAM)TRUE,
+		(LPARAM)_T("e.g. --pid 1234"));
+	GetDlgItem(IDC_EDIT_FILTER)->SendMessage(EM_SETCUEBANNER, (WPARAM)TRUE,
+		(LPARAM)_T("Type to filter results..."));
+	{
+		// The plugin combo is CBS_DROPDOWN (editable), which has a real Edit
+		// control embedded in it - EM_SETCUEBANNER only works sent directly
+		// to that, not to the combo box itself.
+		COMBOBOXINFO cbi = { sizeof(COMBOBOXINFO) };
+		if (GetComboBoxInfo(m_comboPlugin.GetSafeHwnd(), &cbi) && cbi.hwndItem != NULL)
+		{
+			::SendMessage(cbi.hwndItem, EM_SETCUEBANNER, (WPARAM)TRUE,
+				(LPARAM)_T("e.g. windows.pslist.PsList"));
+		}
+	}
+
 	m_tabResults.GetClientRect(&m_tabDisplayRect);
 	m_tabResults.AdjustRect(FALSE, &m_tabDisplayRect);
 
 	CaptureLayoutMetrics();
+
+	// Launch at the enforced minimum rather than the much larger .rc-designed
+	// canvas size (which only exists to give every control room in the
+	// resource editor) - LayoutControls() (triggered by this resize, same as
+	// any user-initiated one) already reflows everything correctly down to
+	// that size.
+	SetWindowPos(NULL, 0, 0, 800, 600, SWP_NOMOVE | SWP_NOZORDER);
+	CenterWindow();
 
 	// Fills the otherwise-empty tab area before any plugin has been run,
 	// so a fresh launch doesn't look like a blank/broken window. Hidden as
@@ -441,9 +472,11 @@ void CVol3tronDlg::LayoutControls()
 	// Only the width tracks the window; height and position stay exactly as
 	// designed, so the banner's own left-anchored bitmap never moves or
 	// rescales - just the plain white fill to its right grows or shrinks.
+	// Unlike every other control, the banner spans the full client width
+	// edge-to-edge (no left/right margin), so it reads as a real header.
 	pBanner->GetWindowRect(&rc);
 	ScreenToClient(&rc);
-	pBanner->SetWindowPos(NULL, 0, 0, AtLeast(20, client.right - m_rightMargin - rc.left), rc.Height(),
+	pBanner->SetWindowPos(NULL, 0, 0, AtLeast(20, client.right), rc.Height(),
 		SWP_NOMOVE | SWP_NOZORDER | SWP_NOCOPYBITS);
 
 	pBrowse->GetWindowRect(&rc);
@@ -561,7 +594,26 @@ void CVol3tronDlg::BrowseForImage()
 	{
 		m_imagePath = dlg.GetPathName();
 		SetDlgItemText(IDC_EDIT_IMAGE, m_imagePath);
+		MaybePromptAutoAnalyze();
 	}
+}
+
+void CVol3tronDlg::MaybePromptAutoAnalyze()
+{
+	if (!m_appSettings.autoAnalyzePrompt || m_activeRunId != 0)
+		return;
+
+	static const TCHAR kAutoAnalyzePlugin[] = _T("windows.info.Info");
+
+	CString msg;
+	msg.Format(_T("Run %s now for a quick sanity check on this image?\r\n\r\n")
+		_T("(Turn this prompt off anytime in Settings.)"), kAutoAnalyzePlugin);
+	if (AfxMessageBox(msg, MB_YESNO | MB_ICONQUESTION) != IDYES)
+		return;
+
+	int runId = m_nextRunId++;
+	CString cmd = BuildCommandLine(runId, kAutoAnalyzePlugin, CString());
+	StartRun(runId, kAutoAnalyzePlugin, CString(), cmd);
 }
 
 void CVol3tronDlg::OnBnClickedBtnBrowse() { BrowseForImage(); }

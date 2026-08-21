@@ -22,7 +22,8 @@ Vol3tron doesn't reimplement any memory-forensics logic — it shells out to you
 - Works with either a pip-installed `vol.exe` launcher or a `python.exe` + `vol.py` source checkout — switch anytime in Settings.
 - Third-party plugin manager: import a local `.py` file, or browse a hash-verified JSON catalog and install from it. Every install lands disabled by default, with an explicit trust warning (source, SHA-256) before you enable one — Volatility executes plugin code with your privileges.
 - Automatic Python / Volatility 3 environment checks on startup, with one-click fixes (open the Python download page, `pip install volatility3`) when something's missing.
-- Resizable (down to 800×600) and draggable from anywhere on the window, not just the title bar.
+- Loading an image offers to immediately run `windows.info.Info` as a quick sanity check — toggle off anytime in Settings.
+- Launches at a compact 800×600 and resizes (or maximizes) up from there — draggable from anywhere on the window, not just the title bar.
 - Confirms before exiting — including via Esc, which an MFC dialog would otherwise close immediately with zero warning — and calls it out explicitly if a plugin is still running.
 - Statically linked, portable single `.exe` (~2.6MB): no installer, no VC++ Redistributable, no other files to ship.
 

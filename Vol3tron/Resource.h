@@ -63,6 +63,7 @@
 #define IDC_STATIC_DUMPDIR_LABEL        1116
 #define IDC_EDIT_DUMPDIR                1117
 #define IDC_BTN_BROWSE_DUMPDIR          1118
+#define IDC_CHECK_AUTOANALYZE           1119
 
 // Plugin Manager dialog controls
 #define IDC_LIST_PLUGINS                1200

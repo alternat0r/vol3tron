@@ -20,6 +20,10 @@ struct AppSettings
 
 	CString pluginCatalogUrl;          // default URL for Tools > Manage Plugins > Browse Catalog
 
+	// Whether loading an image prompts to immediately run a quick sanity-check
+	// plugin (windows.info.Info) against it.
+	bool autoAnalyzePrompt = true;
+
 	void Load();
 	void Save() const;
 };
@@ -55,5 +59,6 @@ protected:
 	CString m_dumpOutputDir;
 	CString m_extraGlobalArgs;
 	CString m_pluginCatalogUrl;
+	BOOL m_autoAnalyzePrompt;
 	int m_invocationMode; // 0 = vol executable, 1 = python.exe + vol.py
 };

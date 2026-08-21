@@ -157,6 +157,7 @@ private:
 	void SetStatusText(const CString& text);
 	void UpdateWelcomePanelVisibility();
 	void BrowseForImage();
+	void MaybePromptAutoAnalyze();
 	CString BuildCommandLine(int runId, const CString& plugin, const CString& extraArgs,
 		const CString& dumpDirOverride = CString()) const;
 	void StartRun(int runId, const CString& plugin, const CString& extraArgs, const CString& cmd);
