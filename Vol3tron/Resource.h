@@ -4,6 +4,9 @@
 
 #include <afxres.h>
 
+// Icons
+#define IDR_MAINFRAME                   128
+
 // Dialogs
 #define IDD_VOL3TRON_DIALOG            102
 #define IDD_ABOUTBOX                    103

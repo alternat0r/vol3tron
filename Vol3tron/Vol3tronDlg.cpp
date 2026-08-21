@@ -146,7 +146,7 @@ BOOL CVol3tronDlg::OnInitDialog()
 {
 	CDialogEx::OnInitDialog();
 
-	m_hIcon = AfxGetApp()->LoadStandardIcon(IDI_APPLICATION);
+	m_hIcon = AfxGetApp()->LoadIcon(IDR_MAINFRAME);
 	SetIcon(m_hIcon, TRUE);
 	SetIcon(m_hIcon, FALSE);
 
