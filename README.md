@@ -27,6 +27,26 @@ Vol3tron doesn't reimplement any memory-forensics logic — it shells out to you
 - Confirms before exiting — including via Esc, which an MFC dialog would otherwise close immediately with zero warning — and calls it out explicitly if a plugin is still running.
 - Statically linked, portable single `.exe` (~2.6MB): no installer, no VC++ Redistributable, no other files to ship.
 
+## How it compares
+
+| | Vol3tron | Manual `vol.py`/`vol.exe` CLI | [Volatility Workbench](https://www.osforensics.com/tools/volatility-workbench.html) | Web UI ([VolUtility](https://github.com/kevthehermit/VolUtility) / [Evolve](https://github.com/JamesHabben/evolve)) |
+|---|---|---|---|---|
+| Volatility version | 3 | whatever you invoke (3 or 2) | 3 (v2.1 kept as a legacy option) | **2 only** — neither has picked up Volatility 3¹ |
+| Interface | Native Windows GUI | none — terminal only | Native Windows GUI | Browser (self-hosted web app) |
+| Setup | Single portable `.exe` (~2.6MB), no installer | Volatility 3 install (pip or source checkout) | Single zip, no installer, no separate Python needed | Python + a web framework, database (VolUtility: MongoDB), and Volatility installed as a library |
+| Results view | Sortable, live-filterable grid; multiple runs side by side in their own tabs | raw stdout/CSV, one plugin at a time | Grid view, one command at a time | Table view, results persisted and searchable across images |
+| Run history | Dedicated panel; jump back to any past run's tab | shell history only | `.CFG` files avoid reprocessing a run | Stored per image in the database |
+| Export | CSV, plain text, PDF | manual shell redirection | Save to disk | not verified |
+| Third-party plugins | Built-in manager — import a local file or a hash-verified catalog, disabled until you explicitly trust one | manual `-p` plugin directory | not verified | not verified |
+| Dump a process's memory | Right-click a PID row, pick an output folder | manual `--dump`/`-o` flags | not verified | not verified |
+| Copy a result row | Right-click or Ctrl+C | manual copy from the terminal | yes | not verified |
+| Env. checks & one-click fixes | Detects missing Python/Volatility, offers to install/download | — | bundles everything needed | not verified |
+| Update check | Built-in | — | not verified | not verified |
+| Actively maintained | Yes | Yes (Volatility Foundation) | Yes | VolUtility: yes · Evolve: no (last release 2017) |
+| Cost | Free, open source (MIT) | Free, open source | Free, open source | Free, open source |
+
+¹ Both VolUtility and Evolve predate Volatility 3 (2020) and still depend on Volatility-2-era internals (e.g. `distorm3`, or Volatility "installed as a library") — Volatility 2 itself is now archived by the Volatility Foundation. "Not verified" above means the tool's own docs didn't say either way, not that the feature is absent — check the linked project if it matters for your workflow.
+
 ## Building
 
 Requirements: Visual Studio 2019 with the "Desktop development with C++" workload and the MFC/ATL components.
