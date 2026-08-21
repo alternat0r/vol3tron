@@ -40,6 +40,7 @@ protected:
 
 	afx_msg void OnTcnSelchangeTabResults(NMHDR* pNMHDR, LRESULT* pResult);
 	afx_msg void OnNMRclickTabResults(NMHDR* pNMHDR, LRESULT* pResult);
+	afx_msg void OnDrawItem(int nIDCtl, LPDRAWITEMSTRUCT lpDrawItemStruct);
 	afx_msg void OnNMDblclkListHistory(NMHDR* pNMHDR, LRESULT* pResult);
 	afx_msg void OnLvnColumnclickAnyList(UINT id, NMHDR* pNMHDR, LRESULT* pResult);
 
@@ -79,6 +80,7 @@ private:
 	CComboBox m_comboPlatform;
 	CTabCtrl m_tabResults;
 	CListCtrl m_listHistory;
+	CFont m_tabBoldFont;
 
 	CString m_imagePath;
 	AppSettings m_appSettings;

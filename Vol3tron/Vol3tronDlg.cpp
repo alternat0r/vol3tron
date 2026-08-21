@@ -2,6 +2,7 @@
 #include <atlconv.h>
 #include <algorithm>
 #include <shellapi.h>
+#include <uxtheme.h>
 #include "Vol3tron.h"
 #include "Vol3tronDlg.h"
 #include "ProcessRunner.h"
@@ -9,6 +10,7 @@
 #include "PluginManagerDlg.h"
 #include "PluginStore.h"
 #pragma comment(lib, "shell32.lib")
+#pragma comment(lib, "uxtheme.lib")
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -125,6 +127,7 @@ BEGIN_MESSAGE_MAP(CVol3tronDlg, CDialogEx)
 	ON_CBN_SELCHANGE(IDC_COMBO_PLATFORM, &CVol3tronDlg::OnCbnSelchangeComboPlatform)
 	ON_NOTIFY(TCN_SELCHANGE, IDC_TAB_RESULTS, &CVol3tronDlg::OnTcnSelchangeTabResults)
 	ON_NOTIFY(NM_RCLICK, IDC_TAB_RESULTS, &CVol3tronDlg::OnNMRclickTabResults)
+	ON_WM_DRAWITEM()
 	ON_NOTIFY(NM_DBLCLK, IDC_LIST_HISTORY, &CVol3tronDlg::OnNMDblclkListHistory)
 	ON_NOTIFY_RANGE(LVN_COLUMNCLICK, 2000, 9000, &CVol3tronDlg::OnLvnColumnclickAnyList)
 	ON_COMMAND(ID_FILE_OPENIMAGE, &CVol3tronDlg::OnFileOpenimage)
@@ -167,6 +170,19 @@ BOOL CVol3tronDlg::OnInitDialog()
 	m_listHistory.InsertColumn(3, _T("Args"), LVCFMT_LEFT, 90);
 	m_listHistory.InsertColumn(4, _T("Duration"), LVCFMT_LEFT, 60);
 	m_listHistory.InsertColumn(5, _T("Status"), LVCFMT_LEFT, 70);
+
+	// Custom-drawn tabs (see OnTcnCustomdrawTabResults) need theming off on
+	// this control, otherwise the themed tab background paints over our
+	// colors regardless of what NM_CUSTOMDRAW returns.
+	SetWindowTheme(m_tabResults.GetSafeHwnd(), L"", L"");
+
+	{
+		LOGFONT lf = {};
+		m_tabResults.GetFont()->GetLogFont(&lf);
+		lf.lfWeight = FW_BOLD;
+		m_tabBoldFont.CreateFontIndirect(&lf);
+	}
+	m_tabResults.SetItemSize(CSize(-1, 28));
 
 	m_tabResults.GetClientRect(&m_tabDisplayRect);
 	m_tabResults.AdjustRect(FALSE, &m_tabDisplayRect);
@@ -786,6 +802,53 @@ void CVol3tronDlg::OnNMRclickTabResults(NMHDR* /*pNMHDR*/, LRESULT* pResult)
 			pPopup->TrackPopupMenu(TPM_LEFTALIGN | TPM_RIGHTBUTTON, screenPt.x, screenPt.y, this);
 	}
 	*pResult = 0;
+}
+
+void CVol3tronDlg::OnDrawItem(int nIDCtl, LPDRAWITEMSTRUCT lpDrawItemStruct)
+{
+	if (nIDCtl == IDC_TAB_RESULTS && lpDrawItemStruct->CtlType == ODT_TAB)
+	{
+		int index = static_cast<int>(lpDrawItemStruct->itemID);
+		bool selected = (lpDrawItemStruct->itemState & ODS_SELECTED) != 0;
+
+		CDC dc;
+		dc.Attach(lpDrawItemStruct->hDC);
+		CRect rc = lpDrawItemStruct->rcItem;
+
+		static const COLORREF kSelectedBg = RGB(255, 255, 255);
+		static const COLORREF kUnselectedBg = RGB(206, 206, 206);
+		static const COLORREF kAccent = RGB(0, 120, 215);
+		static const COLORREF kSelectedText = RGB(0, 0, 0);
+		static const COLORREF kUnselectedText = RGB(80, 80, 80);
+
+		dc.FillSolidRect(rc, selected ? kSelectedBg : kUnselectedBg);
+		if (selected)
+		{
+			CRect accentRc(rc.left, rc.top, rc.right, rc.top + 3);
+			dc.FillSolidRect(accentRc, kAccent);
+		}
+
+		TCHAR buf[256] = {};
+		TCITEM item = {};
+		item.mask = TCIF_TEXT;
+		item.pszText = buf;
+		item.cchTextMax = 256;
+		m_tabResults.GetItem(index, &item);
+
+		CFont* pOldFont = dc.SelectObject(selected ? &m_tabBoldFont : m_tabResults.GetFont());
+		dc.SetBkMode(TRANSPARENT);
+		dc.SetTextColor(selected ? kSelectedText : kUnselectedText);
+
+		CRect textRc = rc;
+		textRc.top += 3;
+		dc.DrawText(buf, &textRc, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+
+		dc.SelectObject(pOldFont);
+		dc.Detach();
+		return;
+	}
+
+	CDialogEx::OnDrawItem(nIDCtl, lpDrawItemStruct);
 }
 
 void CVol3tronDlg::OnTabClose()
