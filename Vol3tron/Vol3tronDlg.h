@@ -21,6 +21,7 @@ protected:
 
 	virtual void DoDataExchange(CDataExchange* pDX);
 	virtual BOOL OnInitDialog();
+	virtual void OnCancel();
 
 	afx_msg void OnPaint();
 	afx_msg HCURSOR OnQueryDragIcon();
@@ -151,4 +152,6 @@ private:
 	void HandlePythonCheckResult(const CProcessRunner::Result& result);
 	void HandleVolatilityCheckResult(const CProcessRunner::Result& result);
 	void HandlePipInstallResult(const CProcessRunner::Result& result);
+
+	bool ConfirmExit();
 };

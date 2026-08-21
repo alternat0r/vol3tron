@@ -1124,7 +1124,34 @@ void CVol3tronDlg::OnAppAbout()
 
 void CVol3tronDlg::OnAppExit()
 {
-	EndDialog(IDCANCEL);
+	if (ConfirmExit())
+		EndDialog(IDCANCEL);
+}
+
+void CVol3tronDlg::OnCancel()
+{
+	// The base implementation just does EndDialog(IDCANCEL) - this is the
+	// one place MFC routes the ESC key, the title bar's Close button, and
+	// the system menu's Close item all through, so gating it here covers
+	// every accidental-exit path except File > Exit (handled separately,
+	// same check). Not calling the base class at all keeps the dialog open
+	// when the user backs out.
+	if (ConfirmExit())
+		CDialogEx::OnCancel();
+}
+
+bool CVol3tronDlg::ConfirmExit()
+{
+	if (m_activeRunId != 0)
+	{
+		CString msg;
+		msg.Format(_T("A plugin is still running (%s).\r\n\r\n")
+			_T("Exiting now will cancel it and you'll lose its results.\r\n\r\nExit anyway?"),
+			(LPCTSTR)m_pendingPlugin);
+		return AfxMessageBox(msg, MB_YESNO | MB_ICONWARNING) == IDYES;
+	}
+
+	return AfxMessageBox(_T("Exit Vol3tron?"), MB_YESNO | MB_ICONQUESTION) == IDYES;
 }
 
 void CVol3tronDlg::ExportTabToCsv(ResultTab* tab)

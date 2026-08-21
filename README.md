@@ -59,3 +59,4 @@ Nothing is ever installed without asking first — same rule as the plugin catal
 - Volatility's own progress/log output goes to stderr and isn't parsed; only the `-r csv` stdout stream is read. A non-zero exit code or launch failure shows the plugin's stderr in a message box.
 - The "Extra args" field and the Settings "Extra global arguments" field are passed through to the command line as typed — quote values with spaces yourself (e.g. `--pid "1234"`).
 - The plugin combo box is pre-populated with common Windows/Linux/Mac plugin names but accepts any plugin name Volatility 3 recognizes.
+- Exiting always asks for confirmation first — via File > Exit, the title bar's Close button, the system menu, or the Esc key (which otherwise closes an MFC dialog immediately with no prompt at all). If a plugin is currently running, the prompt says so explicitly and warns that exiting cancels it and loses its results.
