@@ -86,6 +86,7 @@ private:
 	CComboBox m_comboPlatform;
 	CTabCtrl m_tabResults;
 	CListCtrl m_listHistory;
+	CProgressCtrl m_progressRun;
 	CFont m_tabBoldFont;
 
 	CString m_imagePath;
@@ -109,6 +110,8 @@ private:
 	int m_historyListHeight = 0;
 	int m_statusOffsetY = 0;
 	int m_statusHeight = 0;
+	int m_progressBarWidth = 0;
+	int m_statusProgressGap = 0;
 
 	// Same idea, for the top row: every right-anchored control (Browse,
 	// Settings, the tab control, Close Tab, the history list, the status

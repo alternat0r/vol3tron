@@ -37,6 +37,7 @@
 #define IDC_STATIC_HISTORY_LABEL       1016
 #define IDC_COMBO_PLATFORM             1017
 #define IDC_STATIC_PLATFORM_LABEL      1018
+#define IDC_PROGRESS_RUN               1019
 
 // Settings dialog controls
 #define IDC_RADIO_VOLEXE                1100

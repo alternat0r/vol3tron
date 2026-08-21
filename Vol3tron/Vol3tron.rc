@@ -2,6 +2,7 @@
 //
 #include "Resource.h"
 #include "afxres.h"
+#include <commctrl.h>
 
 /////////////////////////////////////////////////////////////////////////////
 LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
@@ -99,7 +100,8 @@ BEGIN
     PUSHBUTTON      "Close Tab", IDC_BTN_CLOSETAB, 555, 355, 58, 14
     CONTROL         "", IDC_LIST_HISTORY, "SysListView32", LVS_REPORT | LVS_SINGLESEL | WS_BORDER | WS_TABSTOP, 7, 369, 606, 54
 
-    LTEXT           "Ready.", IDC_STATIC_STATUS, 7, 429, 606, 14, SS_LEFT | SS_SUNKEN | WS_BORDER
+    LTEXT           "Ready.", IDC_STATIC_STATUS, 7, 429, 480, 14, SS_LEFT | SS_SUNKEN | WS_BORDER
+    CONTROL         "", IDC_PROGRESS_RUN, "msctls_progress32", PBS_MARQUEE | WS_BORDER, 497, 429, 116, 14
 END
 
 IDD_SETTINGS_DIALOG DIALOGEX 0, 0, 460, 240

@@ -70,7 +70,7 @@ Nothing is ever installed without asking first — same rule as the plugin catal
 
 ## Notes
 
-- Volatility's own progress/log output goes to stderr and isn't parsed; only the `-r csv` stdout stream is read. A non-zero exit code or launch failure shows the plugin's stderr in a message box.
+- Volatility's own progress/log output goes to stderr and isn't parsed; only the `-r csv` stdout stream is read. A non-zero exit code or launch failure shows the plugin's stderr in a message box. Since there's no real percentage to report, a marquee progress indicator next to the status bar just shows a run is in flight (rather than the UI having hung) until it completes.
 - The "Extra args" field and the Settings "Extra global arguments" field are passed through to the command line as typed — quote values with spaces yourself (e.g. `--pid "1234"`).
 - The plugin combo box is pre-populated with common Windows/Linux/Mac plugin names but accepts any plugin name Volatility 3 recognizes.
 - Plugins that dump files (`windows.dumpfiles.DumpFiles`, `procdump`, `moddump`, and similar) are passed `-o` pointing at a fresh, timestamped subfolder per run under Settings > "Dumped file output directory" (`%LOCALAPPDATA%\Vol3tron\Dumps` by default), instead of Volatility's own default of dumping into whatever directory Vol3tron happened to be launched from.

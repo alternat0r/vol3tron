@@ -133,6 +133,7 @@ void CVol3tronDlg::DoDataExchange(CDataExchange* pDX)
 	DDX_Control(pDX, IDC_COMBO_PLATFORM, m_comboPlatform);
 	DDX_Control(pDX, IDC_TAB_RESULTS, m_tabResults);
 	DDX_Control(pDX, IDC_LIST_HISTORY, m_listHistory);
+	DDX_Control(pDX, IDC_PROGRESS_RUN, m_progressRun);
 }
 
 BEGIN_MESSAGE_MAP(CVol3tronDlg, CDialogEx)
@@ -345,10 +346,16 @@ void CVol3tronDlg::CaptureLayoutMetrics()
 	m_historyListOffsetY = rc.top - tabRc.bottom;
 	m_historyListHeight = rc.Height();
 
-	GetDlgItem(IDC_STATIC_STATUS)->GetWindowRect(&rc);
+	CRect statusRc;
+	GetDlgItem(IDC_STATIC_STATUS)->GetWindowRect(&statusRc);
+	ScreenToClient(&statusRc);
+	m_statusOffsetY = statusRc.top - tabRc.bottom;
+	m_statusHeight = statusRc.Height();
+
+	GetDlgItem(IDC_PROGRESS_RUN)->GetWindowRect(&rc);
 	ScreenToClient(&rc);
-	m_statusOffsetY = rc.top - tabRc.bottom;
-	m_statusHeight = rc.Height();
+	m_progressBarWidth = rc.Width();
+	m_statusProgressGap = rc.left - statusRc.right;
 
 	// Top row: one shared right margin, plus the gap within each
 	// horizontally-chained pair of controls, all measured from however the
@@ -389,6 +396,7 @@ void CVol3tronDlg::LayoutControls()
 	CWnd* pHistoryLabel = GetDlgItem(IDC_STATIC_HISTORY_LABEL);
 	CWnd* pHistoryList = GetDlgItem(IDC_LIST_HISTORY);
 	CWnd* pStatus = GetDlgItem(IDC_STATIC_STATUS);
+	CWnd* pProgress = GetDlgItem(IDC_PROGRESS_RUN);
 
 	if (pBrowse == nullptr)
 		return;
@@ -456,11 +464,16 @@ void CVol3tronDlg::LayoutControls()
 	pHistoryList->SetWindowPos(NULL, rc.left, historyListTop,
 		AtLeast(60, client.right - m_rightMargin - rc.left), m_historyListHeight, SWP_NOZORDER | SWP_NOCOPYBITS);
 
-	pStatus->GetWindowRect(&rc);
+	pProgress->GetWindowRect(&rc);
 	ScreenToClient(&rc);
 	int statusTop = actualTabBottom + m_statusOffsetY;
+	int progressLeft = client.right - m_rightMargin - m_progressBarWidth;
+	pProgress->SetWindowPos(NULL, progressLeft, statusTop, m_progressBarWidth, m_statusHeight, SWP_NOZORDER | SWP_NOCOPYBITS);
+
+	pStatus->GetWindowRect(&rc);
+	ScreenToClient(&rc);
 	pStatus->SetWindowPos(NULL, rc.left, statusTop,
-		AtLeast(60, client.right - m_rightMargin - rc.left), m_statusHeight, SWP_NOZORDER | SWP_NOCOPYBITS);
+		AtLeast(60, progressLeft - m_statusProgressGap - rc.left), m_statusHeight, SWP_NOZORDER | SWP_NOCOPYBITS);
 
 	// Repositioning this many siblings in one pass can leave stale pixels
 	// where a shrunk/moved control used to be, since each SetWindowPos only
@@ -475,6 +488,13 @@ void CVol3tronDlg::UpdateRunButtonsState(bool running)
 {
 	GetDlgItem(IDC_BTN_RUN)->EnableWindow(!running);
 	GetDlgItem(IDC_BTN_CANCEL)->EnableWindow(running);
+
+	// Volatility's own progress output goes to unparsed stderr (see README),
+	// so there's no real percentage to show - a marquee is the honest
+	// indicator that a run is in flight rather than the UI having hung,
+	// especially for slower plugins/large images.
+	m_progressRun.SetMarquee(running ? TRUE : FALSE, 30);
+	m_progressRun.ShowWindow(running ? SW_SHOW : SW_HIDE);
 }
 
 void CVol3tronDlg::SetStatusText(const CString& text)
