@@ -143,7 +143,82 @@ protected:
 		DDX_Control(pDX, IDC_STATIC_LOGO, m_logo);
 	}
 
+	virtual BOOL OnInitDialog() override
+	{
+		CDialogEx::OnInitDialog();
+
+		SetDlgItemText(IDC_STATIC_ABOUT_VERSION,
+			_T("Version ") _T(VER_FILEVERSION_STR));
+
+		// A plain, same-size-as-everything-else title reads as an
+		// afterthought - bump it up and bold it so it actually looks like a
+		// heading, the way a real "about" box's product name usually does.
+		{
+			LOGFONT lf = {};
+			GetFont()->GetLogFont(&lf);
+			lf.lfHeight = (LONG)(lf.lfHeight * 1.6);
+			lf.lfWeight = FW_BOLD;
+			m_titleFont.CreateFontIndirect(&lf);
+			GetDlgItem(IDC_STATIC_ABOUT_TITLE)->SetFont(&m_titleFont);
+		}
+
+		// The dialog template only reserves rough placeholder space for the
+		// logo; CLogoCtrl::PreSubclassWindow (already run by now, via the
+		// DDX_Control binding CDialogEx::OnInitDialog just did above) pins it
+		// to the bitmap's real pixel size instead, which rarely matches that
+		// guess. Rather than hand-tune DLU offsets to approximate it, measure
+		// the real geometry once here and stack everything below it exactly -
+		// the same approach the main dialog's LayoutControls uses.
+		CRect client;
+		GetClientRect(&client);
+
+		CRect logoRc;
+		m_logo.GetWindowRect(&logoRc);
+		ScreenToClient(&logoRc);
+		m_logo.SetWindowPos(NULL, (client.Width() - logoRc.Width()) / 2, logoRc.top, 0, 0,
+			SWP_NOSIZE | SWP_NOZORDER);
+
+		const int kGap = 10;
+		int y = logoRc.top + logoRc.Height() + kGap;
+
+		struct { UINT id; int extraGapBefore; } rows[] = {
+			{ IDC_STATIC_ABOUT_TITLE, 0 },
+			{ IDC_STATIC_ABOUT_VERSION, 2 },
+			{ IDC_STATIC_ABOUT_DESC, 8 },
+			{ IDC_STATIC_ABOUT_DISCLAIMER, 4 },
+			{ IDC_STATIC_ABOUT_SEP, 10 },
+		};
+		for (const auto& row : rows)
+		{
+			y += row.extraGapBefore;
+			CWnd* pWnd = GetDlgItem(row.id);
+			CRect rc;
+			pWnd->GetWindowRect(&rc);
+			ScreenToClient(&rc);
+			pWnd->SetWindowPos(NULL, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
+			y += rc.Height();
+		}
+		y += kGap;
+
+		CWnd* pOk = GetDlgItem(IDOK);
+		CRect okRc;
+		pOk->GetWindowRect(&okRc);
+		ScreenToClient(&okRc);
+		pOk->SetWindowPos(NULL, (client.Width() - okRc.Width()) / 2, y, 0, 0,
+			SWP_NOSIZE | SWP_NOZORDER);
+		y += okRc.Height() + 7;
+
+		CRect windowRc;
+		GetWindowRect(&windowRc);
+		int chrome = windowRc.Height() - client.Height();
+		SetWindowPos(NULL, 0, 0, windowRc.Width(), y + chrome, SWP_NOMOVE | SWP_NOZORDER);
+		CenterWindow();
+
+		return TRUE;
+	}
+
 	CLogoCtrl m_logo;
+	CFont m_titleFont;
 };
 
 CVol3tronDlg::CVol3tronDlg(CWnd* pParent /*=nullptr*/)
