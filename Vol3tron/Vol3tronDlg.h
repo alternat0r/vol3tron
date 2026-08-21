@@ -16,6 +16,13 @@ public:
 	enum { IDD = IDD_VOL3TRON_DIALOG };
 #endif
 
+	// Called by CResultListCtrl's "Dump Process" context menu item (any
+	// results row with a PID column can trigger this, regardless of which
+	// plugin produced it). Prompts for an output folder, then runs
+	// windows.pslist.PsList --pid <pid> --dump exactly like a normal Run,
+	// landing in its own new tab.
+	void RunPidDump(int pid);
+
 protected:
 	HICON m_hIcon;
 
@@ -147,7 +154,9 @@ private:
 	void SetStatusText(const CString& text);
 	void UpdateWelcomePanelVisibility();
 	void BrowseForImage();
-	CString BuildCommandLine(int runId, const CString& plugin, const CString& extraArgs) const;
+	CString BuildCommandLine(int runId, const CString& plugin, const CString& extraArgs,
+		const CString& dumpDirOverride = CString()) const;
+	void StartRun(int runId, const CString& plugin, const CString& extraArgs, const CString& cmd);
 	ResultTab* CreateResultTab(int runId, const CString& plugin, const CString& imagePath, const CString& extraArgs);
 	void SetupColumns(ResultTab* tab);
 	ResultTab* GetActiveTab();

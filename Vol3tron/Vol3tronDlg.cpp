@@ -546,7 +546,8 @@ void CVol3tronDlg::BrowseForImage()
 void CVol3tronDlg::OnBnClickedBtnBrowse() { BrowseForImage(); }
 void CVol3tronDlg::OnFileOpenimage() { BrowseForImage(); }
 
-CString CVol3tronDlg::BuildCommandLine(int runId, const CString& plugin, const CString& extraArgs) const
+CString CVol3tronDlg::BuildCommandLine(int runId, const CString& plugin, const CString& extraArgs,
+	const CString& dumpDirOverride) const
 {
 	CString cmd;
 	if (m_appSettings.useVolExecutable)
@@ -586,21 +587,36 @@ CString CVol3tronDlg::BuildCommandLine(int runId, const CString& plugin, const C
 	// whatever -o points at, defaulting to Vol3tron's own working directory
 	// if omitted. Give every run its own timestamped subfolder under the
 	// configured dump directory so dumped files land somewhere dedicated and
-	// don't collide between runs.
-	CString dumpRoot = m_appSettings.dumpOutputDir;
-	dumpRoot.Trim();
-	if (!dumpRoot.IsEmpty())
+	// don't collide between runs - unless the caller already picked a
+	// specific folder for this exact run (e.g. "Dump Process" from a result
+	// row's context menu), in which case use that folder directly with no
+	// extra subfolder nesting, since the whole point was letting the user
+	// choose exactly where it lands.
+	CString outDir;
+	if (!dumpDirOverride.IsEmpty())
 	{
-		CString timestamp = PluginStore::CurrentIsoTimestamp().Mid(0, 19);
-		timestamp.Replace(_T(':'), _T('-'));
+		outDir = dumpDirOverride;
+		PluginStore::EnsureDirectoryExists(outDir);
+	}
+	else
+	{
+		CString dumpRoot = m_appSettings.dumpOutputDir;
+		dumpRoot.Trim();
+		if (!dumpRoot.IsEmpty())
+		{
+			CString timestamp = PluginStore::CurrentIsoTimestamp().Mid(0, 19);
+			timestamp.Replace(_T(':'), _T('-'));
 
-		CString runDir;
-		runDir.Format(_T("%s\\%s_run%d_%s"), (LPCTSTR)dumpRoot,
-			(LPCTSTR)timestamp, runId, (LPCTSTR)plugin);
-		PluginStore::EnsureDirectoryExists(runDir);
+			outDir.Format(_T("%s\\%s_run%d_%s"), (LPCTSTR)dumpRoot,
+				(LPCTSTR)timestamp, runId, (LPCTSTR)plugin);
+			PluginStore::EnsureDirectoryExists(outDir);
+		}
+	}
 
+	if (!outDir.IsEmpty())
+	{
 		CString outPiece;
-		outPiece.Format(_T(" -o \"%s\""), (LPCTSTR)runDir);
+		outPiece.Format(_T(" -o \"%s\""), (LPCTSTR)outDir);
 		cmd += outPiece;
 	}
 
@@ -657,7 +673,11 @@ void CVol3tronDlg::OnRunRunplugin()
 
 	int runId = m_nextRunId++;
 	CString cmd = BuildCommandLine(runId, plugin, extraArgs);
+	StartRun(runId, plugin, extraArgs, cmd);
+}
 
+void CVol3tronDlg::StartRun(int runId, const CString& plugin, const CString& extraArgs, const CString& cmd)
+{
 	m_activeRunId = runId;
 	m_runStartTick = GetTickCount();
 	m_pendingImagePath = m_imagePath;
@@ -668,6 +688,37 @@ void CVol3tronDlg::OnRunRunplugin()
 	SetStatusText(_T("Running: ") + cmd);
 
 	CProcessRunner::Run(this, runId, cmd);
+}
+
+void CVol3tronDlg::RunPidDump(int pid)
+{
+	if (m_activeRunId != 0)
+	{
+		AfxMessageBox(_T("A plugin is already running. Cancel it first."));
+		return;
+	}
+
+	if (m_imagePath.IsEmpty())
+	{
+		AfxMessageBox(_T("Choose a memory image first."));
+		return;
+	}
+
+	// Flags=0 (not OFN_FILEMUSTEXIST): the whole point is letting the user
+	// pick a not-yet-existing folder too; BuildCommandLine creates it.
+	CFolderPickerDialog dlg(m_appSettings.dumpOutputDir, 0, this);
+	if (dlg.DoModal() != IDOK)
+		return;
+
+	CString outputFolder = dlg.GetPathName();
+
+	CString extraArgs;
+	extraArgs.Format(_T("--pid %d --dump"), pid);
+
+	CString plugin = _T("windows.pslist.PsList");
+	int runId = m_nextRunId++;
+	CString cmd = BuildCommandLine(runId, plugin, extraArgs, outputFolder);
+	StartRun(runId, plugin, extraArgs, cmd);
 }
 
 void CVol3tronDlg::OnBnClickedBtnCancel() { OnRunCancel(); }
@@ -803,6 +854,7 @@ CVol3tronDlg::ResultTab* CVol3tronDlg::CreateResultTab(int runId, const CString&
 	pList->Create(WS_CHILD | WS_VISIBLE | WS_BORDER | LVS_REPORT | LVS_SINGLESEL,
 		m_tabDisplayRect, &m_tabResults, listId);
 	pList->SetExtendedStyle(LVS_EX_FULLROWSELECT | LVS_EX_GRIDLINES | LVS_EX_HEADERDRAGDROP);
+	pList->SetOwnerDialog(this);
 	tab->pList = pList;
 
 	m_tabs.push_back(std::move(tab));
