@@ -15,6 +15,8 @@
 #include "Version.h"
 #include "SystemInfoUtil.h"
 #include "LogoCtrl.h"
+#include "HttpDownloader.h"
+#include "JsonUtil.h"
 #pragma comment(lib, "shell32.lib")
 #pragma comment(lib, "uxtheme.lib")
 
@@ -30,6 +32,50 @@ namespace
 	const int kPythonCheckRunId = -1;
 	const int kVolatilityCheckRunId = -2;
 	const int kPipInstallRunId = -3;
+
+	// GitHub's unauthenticated "latest release" API - works today only for a
+	// public repo (this one is currently private, so every check will just
+	// fail with an HTTP error until that changes; see StartUpdateCheck).
+	const int kUpdateCheckRequestId = 1;
+	const TCHAR* const kUpdateCheckApiUrl = _T("https://api.github.com/repos/alternat0r/vol3tron/releases/latest");
+
+	CString StripLeadingV(const CString& s)
+	{
+		return (!s.IsEmpty() && (s[0] == _T('v') || s[0] == _T('V'))) ? s.Mid(1) : s;
+	}
+
+	std::vector<int> ParseVersionParts(const CString& s)
+	{
+		std::vector<int> parts;
+		int start = 0;
+		while (start <= s.GetLength())
+		{
+			int dot = s.Find(_T('.'), start);
+			CString token = (dot < 0) ? s.Mid(start) : s.Mid(start, dot - start);
+			parts.push_back(_ttoi(token));
+			if (dot < 0)
+				break;
+			start = dot + 1;
+		}
+		return parts;
+	}
+
+	// True if remoteTag (a GitHub release tag, e.g. "v1.2.0" or "1.2.0") is a
+	// strictly newer version than localVersion (VER_FILEVERSION_STR, "X.Y.Z").
+	bool IsNewerVersion(const CString& remoteTag, const CString& localVersion)
+	{
+		std::vector<int> remote = ParseVersionParts(StripLeadingV(remoteTag));
+		std::vector<int> local = ParseVersionParts(StripLeadingV(localVersion));
+		size_t count = (std::max)(remote.size(), local.size());
+		for (size_t i = 0; i < count; ++i)
+		{
+			int r = i < remote.size() ? remote[i] : 0;
+			int l = i < local.size() ? local[i] : 0;
+			if (r != l)
+				return r > l;
+		}
+		return false;
+	}
 
 	// How long the status label leaves a real message alone before idle tips
 	// start cycling through it, and how fast the marquee scrolls once it does.
@@ -280,7 +326,9 @@ BEGIN_MESSAGE_MAP(CVol3tronDlg, CDialogEx)
 	ON_COMMAND(ID_APP_ABOUT, &CVol3tronDlg::OnAppAbout)
 	ON_COMMAND(ID_APP_EXIT, &CVol3tronDlg::OnAppExit)
 	ON_COMMAND(ID_TAB_CLOSE, &CVol3tronDlg::OnTabClose)
+	ON_COMMAND(ID_HELP_CHECKFORUPDATES, &CVol3tronDlg::OnHelpCheckforupdates)
 	ON_MESSAGE(CProcessRunner::WM_RUN_COMPLETE, &CVol3tronDlg::OnRunComplete)
+	ON_MESSAGE(CHttpDownloader::WM_DOWNLOAD_COMPLETE, &CVol3tronDlg::OnDownloadComplete)
 END_MESSAGE_MAP()
 
 BOOL CVol3tronDlg::OnInitDialog()
@@ -410,6 +458,9 @@ BOOL CVol3tronDlg::OnInitDialog()
 	SetTimer(kIdleTipTimerId, kIdleTipTickMs, nullptr);
 
 	StartEnvironmentChecks(true);
+
+	if (m_appSettings.checkForUpdatesOnStartup)
+		StartUpdateCheck(true);
 
 	return TRUE;
 }
@@ -1643,6 +1694,107 @@ void CVol3tronDlg::HandlePipInstallResult(const CProcessRunner::Result& result)
 			result.stdErr.IsEmpty() ? _T("(no error output)") : (LPCTSTR)result.stdErr);
 		AfxMessageBox(msg, MB_ICONERROR);
 	}
+}
+
+LRESULT CVol3tronDlg::OnDownloadComplete(WPARAM wParam, LPARAM lParam)
+{
+	std::unique_ptr<CHttpDownloader::Result> result(reinterpret_cast<CHttpDownloader::Result*>(lParam));
+
+	if (static_cast<int>(wParam) == kUpdateCheckRequestId)
+		HandleUpdateCheckResult(*result);
+
+	return 0;
+}
+
+void CVol3tronDlg::StartUpdateCheck(bool silent)
+{
+	if (!SystemInfoUtil::HasInternetConnection())
+	{
+		if (!silent)
+		{
+			AfxMessageBox(_T("No internet connection detected. Check your connection and try again."),
+				MB_ICONWARNING);
+		}
+		return;
+	}
+
+	m_updateCheckSilent = silent;
+	if (!silent)
+		SetStatusText(_T("Checking for updates..."));
+	CHttpDownloader::DownloadAsync(this, kUpdateCheckRequestId, kUpdateCheckApiUrl);
+}
+
+void CVol3tronDlg::HandleUpdateCheckResult(const CHttpDownloader::Result& result)
+{
+	if (!result.success)
+	{
+		// Expected for now: this repo is currently private, and GitHub's
+		// release API 404s for a private repo without an auth token (which
+		// this exe has no safe way to embed) - so silently swallow it during
+		// the automatic startup check, same as any other transient network
+		// hiccup, and only surface it when the user explicitly asked.
+		if (!m_updateCheckSilent)
+		{
+			CString msg;
+			msg.Format(_T("Could not check for updates.\r\n\r\n%s"),
+				result.errorMessage.IsEmpty() ? _T("(no error details)") : (LPCTSTR)result.errorMessage);
+			AfxMessageBox(msg, MB_ICONWARNING);
+			SetStatusText(_T("Could not check for updates."));
+		}
+		return;
+	}
+
+	CStringA utf8(reinterpret_cast<const char*>(result.data.empty() ? (const BYTE*)"" : result.data.data()),
+		static_cast<int>(result.data.size()));
+	CString text(CA2T(utf8, CP_UTF8));
+
+	Json::Value root;
+	CString parseErr;
+	if (!Json::Parse(text, root, parseErr) || !root.IsObject())
+	{
+		if (!m_updateCheckSilent)
+		{
+			AfxMessageBox(_T("Could not check for updates: the response wasn't valid JSON."), MB_ICONWARNING);
+			SetStatusText(_T("Could not check for updates."));
+		}
+		return;
+	}
+
+	CString tag = root.Get(_T("tag_name")).AsString();
+	CString releaseUrl = root.Get(_T("html_url")).AsString();
+
+	if (tag.IsEmpty())
+	{
+		// A private repo's "latest release" request comes back as a JSON
+		// object (e.g. {"message":"Not Found",...}), not an HTTP error, so
+		// this is the actual placeholder path until the repo goes public.
+		if (!m_updateCheckSilent)
+		{
+			AfxMessageBox(_T("Could not check for updates (no release information was returned).\r\n\r\n")
+				_T("This may mean no release has been published yet."), MB_ICONWARNING);
+			SetStatusText(_T("Could not check for updates."));
+		}
+		return;
+	}
+
+	if (IsNewerVersion(tag, _T(VER_FILEVERSION_STR)))
+	{
+		CString msg;
+		msg.Format(_T("A newer version of Vol3tron is available: %s (you have %hs).\r\n\r\n")
+			_T("Open the release page now?"), (LPCTSTR)tag, VER_FILEVERSION_STR);
+		if (AfxMessageBox(msg, MB_YESNO | MB_ICONINFORMATION) == IDYES && !releaseUrl.IsEmpty())
+			ShellExecute(m_hWnd, _T("open"), releaseUrl, NULL, NULL, SW_SHOWNORMAL);
+	}
+	else if (!m_updateCheckSilent)
+	{
+		AfxMessageBox(_T("You're running the latest version of Vol3tron."), MB_ICONINFORMATION);
+		SetStatusText(_T("You're running the latest version."));
+	}
+}
+
+void CVol3tronDlg::OnHelpCheckforupdates()
+{
+	StartUpdateCheck(false);
 }
 
 void CVol3tronDlg::OnAppAbout()

@@ -65,6 +65,7 @@
 #define IDC_EDIT_DUMPDIR                1117
 #define IDC_BTN_BROWSE_DUMPDIR          1118
 #define IDC_CHECK_AUTOANALYZE           1119
+#define IDC_CHECK_UPDATES               1120
 
 // Plugin Manager dialog controls
 #define IDC_LIST_PLUGINS                1200
@@ -104,11 +105,12 @@
 #define ID_TAB_CLOSE                   32778
 #define ID_TOOLS_PLUGINS               32779
 #define ID_TOOLS_CHECKENV              32780
+#define ID_HELP_CHECKFORUPDATES        32786
 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE       208
-#define _APS_NEXT_COMMAND_VALUE        32785
+#define _APS_NEXT_COMMAND_VALUE        32787
 #define _APS_NEXT_CONTROL_VALUE        1306
 #define _APS_NEXT_SYMED_VALUE          110
 #endif

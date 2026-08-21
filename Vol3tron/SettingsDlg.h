@@ -24,6 +24,9 @@ struct AppSettings
 	// plugin (windows.info.Info) against it.
 	bool autoAnalyzePrompt = true;
 
+	// Whether to silently check GitHub for a newer release on startup.
+	bool checkForUpdatesOnStartup = true;
+
 	void Load();
 	void Save() const;
 };
@@ -60,5 +63,6 @@ protected:
 	CString m_extraGlobalArgs;
 	CString m_pluginCatalogUrl;
 	BOOL m_autoAnalyzePrompt;
+	BOOL m_checkForUpdates;
 	int m_invocationMode; // 0 = vol executable, 1 = python.exe + vol.py
 };

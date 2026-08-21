@@ -29,6 +29,7 @@ void AppSettings::Load()
 	pluginCatalogUrl = app->GetProfileString(_T("Settings"), _T("PluginCatalogUrl"), _T(""));
 	dumpOutputDir = app->GetProfileString(_T("Settings"), _T("DumpOutputDir"), DefaultDumpOutputDir());
 	autoAnalyzePrompt = app->GetProfileInt(_T("Settings"), _T("AutoAnalyzePrompt"), 1) != 0;
+	checkForUpdatesOnStartup = app->GetProfileInt(_T("Settings"), _T("CheckForUpdatesOnStartup"), 1) != 0;
 }
 
 void AppSettings::Save() const
@@ -43,6 +44,7 @@ void AppSettings::Save() const
 	app->WriteProfileString(_T("Settings"), _T("PluginCatalogUrl"), pluginCatalogUrl);
 	app->WriteProfileString(_T("Settings"), _T("DumpOutputDir"), dumpOutputDir);
 	app->WriteProfileInt(_T("Settings"), _T("AutoAnalyzePrompt"), autoAnalyzePrompt ? 1 : 0);
+	app->WriteProfileInt(_T("Settings"), _T("CheckForUpdatesOnStartup"), checkForUpdatesOnStartup ? 1 : 0);
 }
 
 CSettingsDlg::CSettingsDlg(CWnd* pParent /*=nullptr*/)
@@ -62,6 +64,7 @@ void CSettingsDlg::DoDataExchange(CDataExchange* pDX)
 	DDX_Text(pDX, IDC_EDIT_EXTRAGLOBALARGS, m_extraGlobalArgs);
 	DDX_Text(pDX, IDC_EDIT_CATALOG_URL, m_pluginCatalogUrl);
 	DDX_Check(pDX, IDC_CHECK_AUTOANALYZE, m_autoAnalyzePrompt);
+	DDX_Check(pDX, IDC_CHECK_UPDATES, m_checkForUpdates);
 	DDX_Radio(pDX, IDC_RADIO_VOLEXE, m_invocationMode);
 }
 
@@ -83,6 +86,7 @@ BOOL CSettingsDlg::OnInitDialog()
 	m_extraGlobalArgs = m_settings.extraGlobalArgs;
 	m_pluginCatalogUrl = m_settings.pluginCatalogUrl;
 	m_autoAnalyzePrompt = m_settings.autoAnalyzePrompt ? TRUE : FALSE;
+	m_checkForUpdates = m_settings.checkForUpdatesOnStartup ? TRUE : FALSE;
 	m_invocationMode = m_settings.useVolExecutable ? 0 : 1;
 
 	CDialogEx::OnInitDialog();
@@ -102,6 +106,7 @@ void CSettingsDlg::OnOK()
 	m_settings.extraGlobalArgs = m_extraGlobalArgs;
 	m_settings.pluginCatalogUrl = m_pluginCatalogUrl;
 	m_settings.autoAnalyzePrompt = (m_autoAnalyzePrompt != FALSE);
+	m_settings.checkForUpdatesOnStartup = (m_checkForUpdates != FALSE);
 	m_settings.useVolExecutable = (m_invocationMode == 0);
 
 	CDialogEx::OnOK();

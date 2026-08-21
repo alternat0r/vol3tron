@@ -4,6 +4,7 @@
 #include "CsvUtil.h"
 #include "PluginCatalog.h"
 #include "ProcessRunner.h"
+#include "HttpDownloader.h"
 #include "BannerCtrl.h"
 #include "PlaceholderEditCtrl.h"
 #include <vector>
@@ -70,8 +71,10 @@ protected:
 	afx_msg void OnAppAbout();
 	afx_msg void OnAppExit();
 	afx_msg void OnTabClose();
+	afx_msg void OnHelpCheckforupdates();
 
 	afx_msg LRESULT OnRunComplete(WPARAM wParam, LPARAM lParam);
+	afx_msg LRESULT OnDownloadComplete(WPARAM wParam, LPARAM lParam);
 
 	DECLARE_MESSAGE_MAP()
 
@@ -198,6 +201,14 @@ private:
 	void HandlePythonCheckResult(const CProcessRunner::Result& result);
 	void HandleVolatilityCheckResult(const CProcessRunner::Result& result);
 	void HandlePipInstallResult(const CProcessRunner::Result& result);
+
+	// Checks GitHub's "latest release" API for a newer version than this
+	// build. Only works once the repo is public (the endpoint 404s for a
+	// private one without an auth token this exe can't safely embed) - until
+	// then this is a scaffolded no-op that just reports the fetch failure.
+	bool m_updateCheckSilent = true;
+	void StartUpdateCheck(bool silent);
+	void HandleUpdateCheckResult(const CHttpDownloader::Result& result);
 
 	bool ConfirmExit();
 };
