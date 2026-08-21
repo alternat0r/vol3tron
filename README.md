@@ -74,3 +74,7 @@ Nothing is ever installed without asking first — same rule as the plugin catal
 - The "Extra args" field and the Settings "Extra global arguments" field are passed through to the command line as typed — quote values with spaces yourself (e.g. `--pid "1234"`).
 - The plugin combo box is pre-populated with common Windows/Linux/Mac plugin names but accepts any plugin name Volatility 3 recognizes.
 - Exiting always asks for confirmation first — via File > Exit, the title bar's Close button, the system menu, or the Esc key (which otherwise closes an MFC dialog immediately with no prompt at all). If a plugin is currently running, the prompt says so explicitly and warns that exiting cancels it and loses its results.
+
+## License
+
+Vol3tron itself is [MIT licensed](LICENSE). That covers this repo's own code only — it doesn't bundle or redistribute Volatility 3 (which has its own, separate license) or any third-party plugin; the plugin catalog just links to plugin authors' own repos, each under whatever license they chose.
