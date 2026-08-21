@@ -10,6 +10,7 @@
 #include "PluginManagerDlg.h"
 #include "PluginStore.h"
 #include "PdfUtil.h"
+#include "ResultListCtrl.h"
 #pragma comment(lib, "shell32.lib")
 #pragma comment(lib, "uxtheme.lib")
 
@@ -770,7 +771,7 @@ CVol3tronDlg::ResultTab* CVol3tronDlg::CreateResultTab(int runId, const CString&
 		existingTab->pList->MoveWindow(&m_tabDisplayRect);
 
 	int listId = m_nextListCtrlId++;
-	CListCtrl* pList = new CListCtrl();
+	CResultListCtrl* pList = new CResultListCtrl();
 	pList->Create(WS_CHILD | WS_VISIBLE | WS_BORDER | LVS_REPORT | LVS_SINGLESEL,
 		m_tabDisplayRect, &m_tabResults, listId);
 	pList->SetExtendedStyle(LVS_EX_FULLROWSELECT | LVS_EX_GRIDLINES | LVS_EX_HEADERDRAGDROP);
