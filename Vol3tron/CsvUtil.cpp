@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "CsvUtil.h"
+#include <algorithm>
 
 namespace CsvUtil
 {
@@ -115,6 +116,52 @@ namespace CsvUtil
 				out += QuoteField(row[c]);
 			}
 			out += _T("\r\n");
+		}
+
+		return out;
+	}
+
+	std::vector<int> ComputeDisplayWidths(const std::vector<CString>& headers,
+		const std::vector<CsvRow>& rows, int minWidth, int maxWidth)
+	{
+		std::vector<int> widths(headers.size(), minWidth);
+
+		for (size_t c = 0; c < headers.size(); ++c)
+			widths[c] = std::max(widths[c], headers[c].GetLength());
+
+		for (const CsvRow& row : rows)
+		{
+			for (size_t c = 0; c < row.size() && c < widths.size(); ++c)
+				widths[c] = std::max(widths[c], row[c].GetLength());
+		}
+
+		for (int& w : widths)
+			w = std::min(w, maxWidth);
+
+		return widths;
+	}
+
+	CString FormatPlainRow(const CsvRow& fields, const std::vector<int>& widths)
+	{
+		CString out;
+
+		for (size_t c = 0; c < widths.size(); ++c)
+		{
+			CString field = (c < fields.size()) ? fields[c] : CString();
+			int w = widths[c];
+
+			if (field.GetLength() > w)
+			{
+				field = (w > 3) ? (field.Left(w - 3) + _T("...")) : field.Left(w);
+			}
+
+			if (c > 0)
+				out += _T("  ");
+			out += field;
+
+			int pad = w - field.GetLength();
+			if (pad > 0 && c + 1 < widths.size())
+				out.Append(CString(_T(' '), pad));
 		}
 
 		return out;

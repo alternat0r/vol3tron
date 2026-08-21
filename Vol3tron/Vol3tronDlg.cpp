@@ -9,6 +9,7 @@
 #include "PluginCatalog.h"
 #include "PluginManagerDlg.h"
 #include "PluginStore.h"
+#include "PdfUtil.h"
 #pragma comment(lib, "shell32.lib")
 #pragma comment(lib, "uxtheme.lib")
 
@@ -64,21 +65,44 @@ namespace
 		return true;
 	}
 
-	void WriteCsvToFile(const CString& path, const std::vector<CString>& headers,
-		const std::vector<CsvUtil::CsvRow>& rows)
+	// Writes text to path as UTF-8 with a BOM. CFile::Open throws a
+	// CFileException on failure when no CFileException* output parameter is
+	// supplied, so no separate failure check is needed here.
+	void WriteUtf8TextFile(const CString& path, const CString& text)
 	{
-		CString csvText = CsvUtil::WriteDocument(headers, rows);
-
-		// CFile::Open throws a CFileException on failure when no CFileException*
-		// output parameter is supplied, so no separate failure check is needed here.
 		CFile file(path, CFile::modeCreate | CFile::modeWrite | CFile::typeBinary);
 
 		static const BYTE bom[3] = { 0xEF, 0xBB, 0xBF };
 		file.Write(bom, 3);
 
-		CStringA utf8(CT2A(csvText, CP_UTF8));
+		CStringA utf8(CT2A(text, CP_UTF8));
 		file.Write((LPCSTR)utf8, utf8.GetLength());
 		file.Close();
+	}
+
+	void WriteCsvToFile(const CString& path, const std::vector<CString>& headers,
+		const std::vector<CsvUtil::CsvRow>& rows)
+	{
+		WriteUtf8TextFile(path, CsvUtil::WriteDocument(headers, rows));
+	}
+
+	void WriteTextToFile(const CString& path, const CString& title,
+		const std::vector<CString>& headers, const std::vector<CsvUtil::CsvRow>& rows)
+	{
+		std::vector<int> widths = CsvUtil::ComputeDisplayWidths(headers, rows);
+
+		CString out = title + _T("\r\n\r\n");
+		out += CsvUtil::FormatPlainRow(headers, widths) + _T("\r\n");
+
+		CsvUtil::CsvRow dashes;
+		for (int w : widths)
+			dashes.push_back(CString(_T('-'), w));
+		out += CsvUtil::FormatPlainRow(dashes, widths) + _T("\r\n");
+
+		for (const auto& row : rows)
+			out += CsvUtil::FormatPlainRow(row, widths) + _T("\r\n");
+
+		WriteUtf8TextFile(path, out);
 	}
 }
 
@@ -132,7 +156,11 @@ BEGIN_MESSAGE_MAP(CVol3tronDlg, CDialogEx)
 	ON_NOTIFY_RANGE(LVN_COLUMNCLICK, 2000, 9000, &CVol3tronDlg::OnLvnColumnclickAnyList)
 	ON_COMMAND(ID_FILE_OPENIMAGE, &CVol3tronDlg::OnFileOpenimage)
 	ON_COMMAND(ID_FILE_EXPORTCSV, &CVol3tronDlg::OnFileExportcsv)
+	ON_COMMAND(ID_FILE_EXPORTTEXT, &CVol3tronDlg::OnFileExporttext)
+	ON_COMMAND(ID_FILE_EXPORTPDF, &CVol3tronDlg::OnFileExportpdf)
 	ON_COMMAND(ID_FILE_EXPORTALL, &CVol3tronDlg::OnFileExportall)
+	ON_COMMAND(ID_FILE_EXPORTALL_TEXT, &CVol3tronDlg::OnFileExportallText)
+	ON_COMMAND(ID_FILE_EXPORTALL_PDF, &CVol3tronDlg::OnFileExportallPdf)
 	ON_COMMAND(ID_RUN_RUNPLUGIN, &CVol3tronDlg::OnRunRunplugin)
 	ON_COMMAND(ID_RUN_CANCEL, &CVol3tronDlg::OnRunCancel)
 	ON_COMMAND(ID_VIEW_CLEARHISTORY, &CVol3tronDlg::OnViewClearhistory)
@@ -1239,7 +1267,44 @@ bool CVol3tronDlg::ConfirmExit()
 	return AfxMessageBox(_T("Exit Vol3tron?"), MB_YESNO | MB_ICONQUESTION) == IDYES;
 }
 
-void CVol3tronDlg::ExportTabToCsv(ResultTab* tab)
+CString CVol3tronDlg::ExportFileFilter(ExportFormat format)
+{
+	switch (format)
+	{
+	case ExportFormat::Text: return _T("Text Files (*.txt)|*.txt|All Files (*.*)|*.*||");
+	case ExportFormat::Pdf:  return _T("PDF Files (*.pdf)|*.pdf|All Files (*.*)|*.*||");
+	default:                 return _T("CSV Files (*.csv)|*.csv|All Files (*.*)|*.*||");
+	}
+}
+
+CString CVol3tronDlg::ExportFileExtension(ExportFormat format)
+{
+	switch (format)
+	{
+	case ExportFormat::Text: return _T("txt");
+	case ExportFormat::Pdf:  return _T("pdf");
+	default:                 return _T("csv");
+	}
+}
+
+void CVol3tronDlg::WriteTabularFile(const CString& path, const CString& title,
+	const std::vector<CString>& headers, const std::vector<CsvUtil::CsvRow>& rows, ExportFormat format)
+{
+	switch (format)
+	{
+	case ExportFormat::Text:
+		WriteTextToFile(path, title, headers, rows);
+		break;
+	case ExportFormat::Pdf:
+		PdfUtil::WriteTableToFile(path, title, headers, rows);
+		break;
+	default:
+		WriteCsvToFile(path, headers, rows);
+		break;
+	}
+}
+
+void CVol3tronDlg::ExportTab(ResultTab* tab, ExportFormat format)
 {
 	if (tab == nullptr)
 	{
@@ -1247,33 +1312,44 @@ void CVol3tronDlg::ExportTabToCsv(ResultTab* tab)
 		return;
 	}
 
-	CString suggested = tab->plugin;
-	suggested.Replace(_T('.'), _T('_'));
-	suggested += _T(".csv");
+	CString safePlugin = tab->plugin;
+	safePlugin.Replace(_T('.'), _T('_'));
 
-	CFileDialog dlg(FALSE, _T("csv"), suggested, OFN_OVERWRITEPROMPT,
-		_T("CSV Files (*.csv)|*.csv|All Files (*.*)|*.*||"), this);
+	CString suggested = safePlugin + _T(".") + ExportFileExtension(format);
+
+	CFileDialog dlg(FALSE, ExportFileExtension(format), suggested, OFN_OVERWRITEPROMPT,
+		ExportFileFilter(format), this);
 	if (dlg.DoModal() != IDOK)
 		return;
 
 	try
 	{
-		WriteCsvToFile(dlg.GetPathName(), tab->headers, tab->rows);
+		WriteTabularFile(dlg.GetPathName(), tab->plugin, tab->headers, tab->rows, format);
 		SetStatusText(_T("Exported to ") + dlg.GetPathName());
 	}
 	catch (CFileException* e)
 	{
 		e->Delete();
-		AfxMessageBox(_T("Failed to write the CSV file."));
+		AfxMessageBox(_T("Failed to write the export file."));
 	}
 }
 
 void CVol3tronDlg::OnFileExportcsv()
 {
-	ExportTabToCsv(GetActiveTab());
+	ExportTab(GetActiveTab(), ExportFormat::Csv);
 }
 
-void CVol3tronDlg::OnFileExportall()
+void CVol3tronDlg::OnFileExporttext()
+{
+	ExportTab(GetActiveTab(), ExportFormat::Text);
+}
+
+void CVol3tronDlg::OnFileExportpdf()
+{
+	ExportTab(GetActiveTab(), ExportFormat::Pdf);
+}
+
+void CVol3tronDlg::ExportAllTabs(ExportFormat format)
 {
 	if (m_tabs.empty())
 	{
@@ -1286,6 +1362,7 @@ void CVol3tronDlg::OnFileExportall()
 		return;
 
 	CString folder = dlg.GetPathName();
+	CString ext = ExportFileExtension(format);
 	int count = 0;
 	for (auto& tab : m_tabs)
 	{
@@ -1293,11 +1370,11 @@ void CVol3tronDlg::OnFileExportall()
 		safePlugin.Replace(_T('.'), _T('_'));
 
 		CString filePath;
-		filePath.Format(_T("%s\\%s_run%d.csv"), (LPCTSTR)folder, (LPCTSTR)safePlugin, tab->runId);
+		filePath.Format(_T("%s\\%s_run%d.%s"), (LPCTSTR)folder, (LPCTSTR)safePlugin, tab->runId, (LPCTSTR)ext);
 
 		try
 		{
-			WriteCsvToFile(filePath, tab->headers, tab->rows);
+			WriteTabularFile(filePath, tab->plugin, tab->headers, tab->rows, format);
 			++count;
 		}
 		catch (CFileException* e)
@@ -1309,4 +1386,19 @@ void CVol3tronDlg::OnFileExportall()
 	CString msg;
 	msg.Format(_T("Exported %d tab(s) to %s"), count, (LPCTSTR)folder);
 	SetStatusText(msg);
+}
+
+void CVol3tronDlg::OnFileExportall()
+{
+	ExportAllTabs(ExportFormat::Csv);
+}
+
+void CVol3tronDlg::OnFileExportallText()
+{
+	ExportAllTabs(ExportFormat::Text);
+}
+
+void CVol3tronDlg::OnFileExportallPdf()
+{
+	ExportAllTabs(ExportFormat::Pdf);
 }

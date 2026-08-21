@@ -19,4 +19,16 @@ namespace CsvUtil
 
 	// Quotes a single field if it contains a comma, quote or newline.
 	CString QuoteField(const CString& field);
+
+	// Per-column display width (in characters) for a monospace plain-text or
+	// PDF rendering: the max of the header/cell lengths in that column,
+	// clamped to [minWidth, maxWidth] so one long field doesn't blow out the
+	// whole table.
+	std::vector<int> ComputeDisplayWidths(const std::vector<CString>& headers,
+		const std::vector<CsvRow>& rows, int minWidth = 4, int maxWidth = 40);
+
+	// Pads/truncates each field to its column's display width and joins them
+	// with two spaces, for plain-text and PDF export. A field longer than its
+	// column width is truncated with a trailing ellipsis.
+	CString FormatPlainRow(const CsvRow& fields, const std::vector<int>& widths);
 }

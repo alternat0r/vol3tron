@@ -21,8 +21,18 @@ BEGIN
     BEGIN
         MENUITEM "&Open Image...",             ID_FILE_OPENIMAGE
         MENUITEM SEPARATOR
-        MENUITEM "&Export Current Tab to CSV...", ID_FILE_EXPORTCSV
-        MENUITEM "Export &All Tabs...",         ID_FILE_EXPORTALL
+        POPUP "Export &Current Tab"
+        BEGIN
+            MENUITEM "To &CSV...",              ID_FILE_EXPORTCSV
+            MENUITEM "To &Text...",             ID_FILE_EXPORTTEXT
+            MENUITEM "To &PDF...",               ID_FILE_EXPORTPDF
+        END
+        POPUP "Export &All Tabs"
+        BEGIN
+            MENUITEM "To CS&V...",              ID_FILE_EXPORTALL
+            MENUITEM "To Te&xt...",             ID_FILE_EXPORTALL_TEXT
+            MENUITEM "To PD&F...",               ID_FILE_EXPORTALL_PDF
+        END
         MENUITEM SEPARATOR
         MENUITEM "E&xit",                       ID_APP_EXIT
     END

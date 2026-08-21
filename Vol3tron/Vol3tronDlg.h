@@ -46,7 +46,11 @@ protected:
 
 	afx_msg void OnFileOpenimage();
 	afx_msg void OnFileExportcsv();
+	afx_msg void OnFileExporttext();
+	afx_msg void OnFileExportpdf();
 	afx_msg void OnFileExportall();
+	afx_msg void OnFileExportallText();
+	afx_msg void OnFileExportallPdf();
 	afx_msg void OnRunRunplugin();
 	afx_msg void OnRunCancel();
 	afx_msg void OnViewClearhistory();
@@ -62,6 +66,8 @@ protected:
 	DECLARE_MESSAGE_MAP()
 
 private:
+	enum class ExportFormat { Csv, Text, Pdf };
+
 	struct ResultTab
 	{
 		int runId = 0;
@@ -146,7 +152,12 @@ private:
 	void CloseTab(int index);
 	void PopulateListFromRows(ResultTab* tab, const CString& filterText);
 	void AppendHistoryEntry(int runId, const CString& imagePath, const CString& plugin, const CString& extraArgs, DWORD durationMs, const CString& status);
-	void ExportTabToCsv(ResultTab* tab);
+	void ExportTab(ResultTab* tab, ExportFormat format);
+	void ExportAllTabs(ExportFormat format);
+	static CString ExportFileFilter(ExportFormat format);
+	static CString ExportFileExtension(ExportFormat format);
+	void WriteTabularFile(const CString& path, const CString& title,
+		const std::vector<CString>& headers, const std::vector<CsvUtil::CsvRow>& rows, ExportFormat format);
 
 	void StartEnvironmentChecks(bool silent);
 	void StartVolatilityCheck();

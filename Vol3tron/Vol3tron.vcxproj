@@ -121,6 +121,7 @@
     <ClInclude Include="PluginStore.h" />
     <ClInclude Include="PluginManagerDlg.h" />
     <ClInclude Include="PluginCatalogDlg.h" />
+    <ClInclude Include="PdfUtil.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="pch.cpp">
@@ -137,6 +138,7 @@
     <ClCompile Include="PluginStore.cpp" />
     <ClCompile Include="PluginManagerDlg.cpp" />
     <ClCompile Include="PluginCatalogDlg.cpp" />
+    <ClCompile Include="PdfUtil.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Vol3tron.rc" />

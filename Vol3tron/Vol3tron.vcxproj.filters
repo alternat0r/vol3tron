@@ -30,6 +30,7 @@
     <ClInclude Include="PluginStore.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="PluginManagerDlg.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="PluginCatalogDlg.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="PdfUtil.h"><Filter>Header Files</Filter></ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="pch.cpp"><Filter>Source Files</Filter></ClCompile>
@@ -44,6 +45,7 @@
     <ClCompile Include="PluginStore.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="PluginManagerDlg.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="PluginCatalogDlg.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="PdfUtil.cpp"><Filter>Source Files</Filter></ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Vol3tron.rc"><Filter>Resource Files</Filter></ResourceCompile>
