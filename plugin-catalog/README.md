@@ -2,13 +2,13 @@
 
 `catalog.json` is a curated index of publicly-available, community-written Volatility 3 plugins. Vol3tron's Plugin Manager fetches this file to let you browse and install third-party plugins instead of hunting for them yourself.
 
-Once this repo is pushed to GitHub, Vol3tron points at the raw file, e.g.:
+Nothing is hardcoded to this repo — Vol3tron's catalog URL (Settings, or typed directly into the catalog browser) can point at any URL serving this JSON shape, e.g. a public repo's raw file:
 
 ```
 https://raw.githubusercontent.com/<owner>/<repo>/<branch>/plugin-catalog/catalog.json
 ```
 
-That URL (or any other URL serving the same JSON shape) is configurable in Vol3tron's Settings — nothing is hardcoded to this specific repo.
+This particular repo is currently **private**, so that pattern doesn't resolve for it (`raw.githubusercontent.com` requires auth on private repos, which Vol3tron's downloader doesn't send) — no default catalog URL is set in Vol3tron because of that. If you make the repo public, or self-host `catalog.json` somewhere public, that's a real working catalog URL to set as the default.
 
 ## Format
 

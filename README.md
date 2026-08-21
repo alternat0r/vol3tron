@@ -39,11 +39,11 @@ Then: pick a memory image, pick or type a plugin name (e.g. `windows.pslist.PsLi
 Tools > Manage Plugins opens a manager for third-party Volatility 3 plugins, kept separate from Volatility's own built-ins:
 
 - **Import Local File...** copies a `.py` plugin you already have into Vol3tron's plugin store (`%LOCALAPPDATA%\Vol3tron\Plugins`).
-- **Browse Catalog...** fetches a JSON plugin catalog from a URL (see `plugin-catalog/` in this repo) and lets you install an entry from it. The default catalog URL is set in Settings.
+- **Browse Catalog...** fetches a JSON plugin catalog from a URL and lets you install an entry from it. No catalog URL is set by default — paste one into the catalog browser each time, or set a default under Settings > "Plugin catalog URL".
 - Every install — local or catalog — lands **disabled**. Checking a catalog-sourced plugin's box shows a warning with its source URL and SHA-256 fingerprint before it's allowed to run; Volatility executes plugin code with your privileges, so only enable ones you trust. Catalog downloads are also checked against the hash recorded when the catalog was built, and you're warned if it doesn't match (the upstream file changed since then).
 - Enabled plugins are passed to Volatility via `-p`, rebuilt fresh on every run.
 
-`plugin-catalog/catalog.json` in this repo is a real, hand-curated, hash-verified starter catalog (13 plugins pulled from `volatilityfoundation/community3`, `daddycocoaman/volplugins`, `Immersive-Labs-Sec/volatility_plugins`, and `forensicxlab/volatility3_plugins`); see `plugin-catalog/README.md` for the schema and how to regenerate it. Once this repo is on GitHub, point Settings' "Plugin catalog URL" at its raw URL, or paste any other URL serving the same JSON shape directly into the catalog browser.
+`plugin-catalog/catalog.json` in this repo is a real, hand-curated, hash-verified starter catalog (11 plugins pulled from `volatilityfoundation/community3`, `daddycocoaman/volplugins`, `Immersive-Labs-Sec/volatility_plugins`, and `forensicxlab/volatility3_plugins`); see `plugin-catalog/README.md` for the schema, how to regenerate it, and why two other candidates were removed after actually failing in practice. This repo is currently **private**, so its raw GitHub URL won't work as a catalog source unless you make it public (`raw.githubusercontent.com` 404s without auth on a private repo) — self-host `catalog.json` somewhere public instead, or paste any other URL serving the same JSON shape into the catalog browser.
 
 ## Environment checks
 
