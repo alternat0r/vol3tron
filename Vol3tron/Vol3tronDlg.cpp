@@ -594,9 +594,27 @@ LRESULT CVol3tronDlg::OnRunComplete(WPARAM wParam, LPARAM lParam)
 	else if (result->exitCode != 0)
 	{
 		status = _T("Error");
+
+		// Volatility imports every .py file under each -p directory before
+		// running anything, so a broken third-party plugin can crash a run
+		// that never even used it - and the resulting traceback (from deep
+		// inside Volatility's own import machinery) doesn't obviously look
+		// like a plugin problem unless you know to look for it. If the
+		// plugin store's own path shows up in stderr, the crash almost
+		// certainly traces back to one of the enabled plugins, not this run.
+		CString hint;
+		if (result->stdErr.Find(PluginStore::GetPluginsRootDir()) >= 0)
+		{
+			hint = _T("\r\n\r\nThis traceback mentions Vol3tron's third-party plugin store, so it likely ")
+				_T("came from one of your enabled plugins (Tools > Manage Plugins) failing to load - ")
+				_T("Volatility imports every enabled plugin before running any of them, so a broken one ")
+				_T("can break every run, not just its own. Try disabling recently-added plugins and running again.");
+		}
+
 		CString msg;
-		msg.Format(_T("Plugin exited with code %lu.\r\n\r\n%s"), result->exitCode,
-			result->stdErr.IsEmpty() ? _T("(no error output)") : (LPCTSTR)result->stdErr);
+		msg.Format(_T("Plugin exited with code %lu.\r\n\r\n%s%s"), result->exitCode,
+			result->stdErr.IsEmpty() ? _T("(no error output)") : (LPCTSTR)result->stdErr,
+			(LPCTSTR)hint);
 		SetStatusText(_T("Plugin exited with a non-zero exit code."));
 		AfxMessageBox(msg);
 	}

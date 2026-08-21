@@ -18,16 +18,16 @@ That URL (or any other URL serving the same JSON shape) is configurable in Vol3t
   "generated_at": "2026-08-20T13:07:04Z",
   "plugins": [
     {
-      "id": "forensicxlab-prefetch",       // stable id, used as the local install folder name
-      "plugin_name": "prefetch.Prefetch",   // the name Volatility 3 invokes on the CLI
-      "title": "Prefetch Parser",
+      "id": "forensicxlab-keepass",        // stable id, used as the local install folder name
+      "plugin_name": "keepass.Keepass",     // the name Volatility 3 invokes on the CLI
+      "title": "KeePass Master Password Recovery",
       "description": "...",
       "os": ["windows"],
       "author": "forensicxlab",
       "source_repo": "https://github.com/forensicxlab/volatility3_plugins",
-      "homepage": "https://www.forensicxlab.com/posts/prefetch/",
+      "homepage": "https://www.forensicxlab.com/posts/keepass/",
       "files": [
-        { "path": "prefetch.py", "url": "https://raw.githubusercontent.com/...", "size": 17217, "sha256": "..." }
+        { "path": "keepass.py", "url": "https://raw.githubusercontent.com/...", "size": 5066, "sha256": "..." }
       ]
     }
   ]
@@ -49,3 +49,5 @@ Only the Python standard library is required.
 ## Curation notes
 
 Every entry here was found via a search for real, existing Volatility 3 community plugin repositories (`volatilityfoundation/community3`, `daddycocoaman/volplugins`, `Immersive-Labs-Sec/volatility_plugins`, `forensicxlab/volatility3_plugins`) and verified to contain an actual downloadable `.py` plugin file — not just a write-up or slide deck. A few repo entries were deliberately left out: some community3 submissions are PDF/PPTX write-ups with no accompanying code, and one (`Gerhart_Hyper_V`) depends on closed-source DLL/SYS files the author distributes separately and patches volatility3's own framework files rather than dropping in as a plugin, which doesn't fit this catalog's "self-contained, drop-in plugin" model.
+
+Two entries that *were* in this catalog got removed after actually failing in practice: `forensicxlab-anydesk` and `forensicxlab-prefetch` both do `from volatility3.plugins.windows import filescan` at their own top level. With the currently-supported volatility3 release (2.28.0), loading either one via `-p` (Volatility's external-plugin-directory flag, which eagerly imports every `.py` file in the directory before running anything) triggers a circular-import `AttributeError` in volatility3's own `poolscanner`/`pool.py` module pair — and since `-p` imports the whole directory up front, one broken plugin blocks *every* plugin run, not just its own. Verified directly: `windows.filescan.FileScan` and `windows.poolscanner.PoolScanner` both import fine as normal built-in plugins (no `-p` involved), so this is specifically about how `-p` external loading interacts with a plugin that pulls in `filescan` at import time — not a broken plugin file in the ordinary sense, and not something Vol3tron can work around. No other entry in this catalog imports `filescan`, `poolscanner`, or anything from that dependency chain. If you want to re-add these, confirm they work against whatever volatility3 version is current at the time first.

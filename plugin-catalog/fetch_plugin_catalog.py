@@ -102,19 +102,6 @@ SOURCES = [
         ],
     },
     {
-        "id": "forensicxlab-anydesk",
-        "plugin_name": "anydesk.Anydesk",
-        "title": "AnyDesk Trace Parser",
-        "description": "Scans, extracts and parses Windows AnyDesk trace files from memory.",
-        "os": ["windows"],
-        "author": "forensicxlab",
-        "source_repo": "https://github.com/forensicxlab/volatility3_plugins",
-        "homepage": "https://www.forensicxlab.com/posts/anydesk/",
-        "files": [
-            {"path": "anydesk.py", "url": "https://raw.githubusercontent.com/forensicxlab/volatility3_plugins/main/anydesk.py"},
-        ],
-    },
-    {
         "id": "forensicxlab-inodes",
         "plugin_name": "inodes.Inodes",
         "title": "Inodes",
@@ -138,19 +125,6 @@ SOURCES = [
         "homepage": "https://www.forensicxlab.com/posts/keepass/",
         "files": [
             {"path": "keepass.py", "url": "https://raw.githubusercontent.com/forensicxlab/volatility3_plugins/main/keepass.py"},
-        ],
-    },
-    {
-        "id": "forensicxlab-prefetch",
-        "plugin_name": "prefetch.Prefetch",
-        "title": "Prefetch Parser",
-        "description": "Scans, extracts and parses Windows Prefetch files from memory, covering Windows XP through 11.",
-        "os": ["windows"],
-        "author": "forensicxlab",
-        "source_repo": "https://github.com/forensicxlab/volatility3_plugins",
-        "homepage": "https://www.forensicxlab.com/posts/prefetch/",
-        "files": [
-            {"path": "prefetch.py", "url": "https://raw.githubusercontent.com/forensicxlab/volatility3_plugins/main/prefetch.py"},
         ],
     },
     {
