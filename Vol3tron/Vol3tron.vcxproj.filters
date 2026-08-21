@@ -36,6 +36,8 @@
     <ClInclude Include="Version.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="SystemInfoUtil.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="BannerCtrl.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="LogoCtrl.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="PlaceholderEditCtrl.h"><Filter>Header Files</Filter></ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="pch.cpp"><Filter>Source Files</Filter></ClCompile>
@@ -55,6 +57,8 @@
     <ClCompile Include="ResultListCtrl.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="SystemInfoUtil.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="BannerCtrl.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="LogoCtrl.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="PlaceholderEditCtrl.cpp"><Filter>Source Files</Filter></ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Vol3tron.rc"><Filter>Resource Files</Filter></ResourceCompile>

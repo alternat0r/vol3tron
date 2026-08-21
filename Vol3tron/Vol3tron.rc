@@ -18,6 +18,7 @@ IDR_MAINFRAME           ICON                    "res\\logo.ico"
 // Bitmap
 
 IDB_BANNER              BITMAP                  "res\\banner.bmp"
+IDB_LOGO                BITMAP                  "res\\logo.bmp"
 
 /////////////////////////////////////////////////////////////////////////////
 // Version
@@ -120,28 +121,28 @@ FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     CONTROL         "", IDC_STATIC_BANNER, "Static", SS_NOTIFY | WS_VISIBLE, 0, 0, 620, 38
 
-    LTEXT           "Memory image:", IDC_STATIC_IMAGE_LABEL, 7, 52, 68, 8
+    LTEXT           "&Memory image:", IDC_STATIC_IMAGE_LABEL, 7, 52, 68, 8
     EDITTEXT        IDC_EDIT_IMAGE, 78, 50, 480, 14, ES_AUTOHSCROLL | ES_READONLY
-    PUSHBUTTON      "Browse...", IDC_BTN_BROWSE, 564, 50, 49, 14
+    PUSHBUTTON      "&Browse...", IDC_BTN_BROWSE, 564, 50, 49, 14
 
-    LTEXT           "Platform:", IDC_STATIC_PLATFORM_LABEL, 7, 71, 68, 8
+    LTEXT           "&Platform:", IDC_STATIC_PLATFORM_LABEL, 7, 71, 68, 8
     COMBOBOX        IDC_COMBO_PLATFORM, 78, 69, 150, 80, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
 
-    LTEXT           "Plugin:", IDC_STATIC_PLUGIN_LABEL, 7, 90, 68, 8
+    LTEXT           "Pl&ugin:", IDC_STATIC_PLUGIN_LABEL, 7, 90, 68, 8
     COMBOBOX        IDC_COMBO_PLUGIN, 78, 88, 180, 200, CBS_DROPDOWN | CBS_AUTOHSCROLL | CBS_SORT | WS_VSCROLL | WS_TABSTOP
-    LTEXT           "Extra args:", IDC_STATIC_ARGS_LABEL, 264, 90, 42, 8
+    LTEXT           "E&xtra args:", IDC_STATIC_ARGS_LABEL, 264, 90, 42, 8
     EDITTEXT        IDC_EDIT_ARGS, 308, 88, 305, 14, ES_AUTOHSCROLL
 
-    LTEXT           "Filter results:", IDC_STATIC_FILTER_LABEL, 7, 109, 68, 8
+    LTEXT           "F&ilter results:", IDC_STATIC_FILTER_LABEL, 7, 109, 68, 8
     EDITTEXT        IDC_EDIT_FILTER, 78, 107, 180, 14, ES_AUTOHSCROLL
-    PUSHBUTTON      "Run", IDC_BTN_RUN, 430, 106, 58, 16
-    PUSHBUTTON      "Cancel Run", IDC_BTN_CANCEL, 492, 106, 58, 16, WS_DISABLED
-    PUSHBUTTON      "Settings...", IDC_BTN_SETTINGS, 555, 106, 58, 16
+    PUSHBUTTON      "Ru&n", IDC_BTN_RUN, 430, 106, 58, 16
+    PUSHBUTTON      "&Cancel Run", IDC_BTN_CANCEL, 492, 106, 58, 16, WS_DISABLED
+    PUSHBUTTON      "&Settings...", IDC_BTN_SETTINGS, 555, 106, 58, 16
 
     CONTROL         "", IDC_TAB_RESULTS, "SysTabControl32", WS_TABSTOP | TCS_OWNERDRAWFIXED, 7, 127, 606, 268
 
-    LTEXT           "History:", IDC_STATIC_HISTORY_LABEL, 7, 399, 100, 8
-    PUSHBUTTON      "Close Tab", IDC_BTN_CLOSETAB, 555, 397, 58, 14
+    LTEXT           "Histor&y:", IDC_STATIC_HISTORY_LABEL, 7, 399, 100, 8
+    PUSHBUTTON      "Cl&ose Tab", IDC_BTN_CLOSETAB, 555, 397, 58, 14
     CONTROL         "", IDC_LIST_HISTORY, "SysListView32", LVS_REPORT | LVS_SINGLESEL | WS_BORDER | WS_TABSTOP, 7, 411, 606, 54
 
     LTEXT           "Ready.", IDC_STATIC_STATUS, 7, 471, 480, 14, SS_LEFT | SS_SUNKEN | WS_BORDER | SS_ENDELLIPSIS | SS_NOPREFIX
@@ -153,11 +154,11 @@ STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Vol3tron Settings"
 FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    AUTORADIOBUTTON "Use vol launcher (vol.exe, installed via pip):", IDC_RADIO_VOLEXE, 7, 12, 220, 10, WS_GROUP
+    AUTORADIOBUTTON "&Use vol launcher (vol.exe, installed via pip):", IDC_RADIO_VOLEXE, 7, 12, 220, 10, WS_GROUP
     EDITTEXT        IDC_EDIT_VOLEXE, 230, 10, 156, 14, ES_AUTOHSCROLL
-    PUSHBUTTON      "Browse...", IDC_BTN_BROWSE_VOLEXE, 392, 10, 60, 14
+    PUSHBUTTON      "&Browse...", IDC_BTN_BROWSE_VOLEXE, 392, 10, 60, 14
 
-    AUTORADIOBUTTON "Use python.exe with a vol.py script:", IDC_RADIO_SCRIPT, 7, 32, 220, 10
+    AUTORADIOBUTTON "Use &python.exe with a vol.py script:", IDC_RADIO_SCRIPT, 7, 32, 220, 10
     LTEXT           "python.exe:", IDC_STATIC_SCRIPT_PY_LABEL, 20, 48, 60, 8
     EDITTEXT        IDC_EDIT_SCRIPT_PYTHON, 84, 46, 246, 14, ES_AUTOHSCROLL
     PUSHBUTTON      "Browse...", IDC_BTN_BROWSE_SCRIPT_PYTHON, 334, 46, 60, 14
@@ -182,7 +183,7 @@ BEGIN
     EDITTEXT        IDC_EDIT_CATALOG_URL, 132, 176, 320, 14, ES_AUTOHSCROLL
     LTEXT           "Used by Tools > Manage Plugins > Browse Catalog. Leave blank and paste a URL there instead if you'd rather not save one.", IDC_STATIC, 7, 194, 440, 18
 
-    CONTROL         "Prompt to auto-run windows.info.Info when an image is loaded", IDC_CHECK_AUTOANALYZE, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 7, 218, 400, 10
+    CONTROL         "P&rompt to auto-run windows.info.Info when an image is loaded", IDC_CHECK_AUTOANALYZE, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 7, 218, 400, 10
 
     DEFPUSHBUTTON   "OK", IDOK, 334, 235, 55, 16
     PUSHBUTTON      "Cancel", IDCANCEL, 396, 235, 55, 16
@@ -199,9 +200,9 @@ BEGIN
 
     LTEXT           "Stored in:", IDC_STATIC_PLUGINS_DIR, 7, 228, 506, 10
 
-    PUSHBUTTON      "Import Local File...", IDC_BTN_IMPORT_LOCAL, 7, 246, 120, 16
-    PUSHBUTTON      "Browse Catalog...", IDC_BTN_BROWSE_CATALOG, 133, 246, 120, 16
-    PUSHBUTTON      "Remove", IDC_BTN_REMOVE_PLUGIN, 259, 246, 80, 16
+    PUSHBUTTON      "&Import Local File...", IDC_BTN_IMPORT_LOCAL, 7, 246, 120, 16
+    PUSHBUTTON      "&Browse Catalog...", IDC_BTN_BROWSE_CATALOG, 133, 246, 120, 16
+    PUSHBUTTON      "&Remove", IDC_BTN_REMOVE_PLUGIN, 259, 246, 80, 16
 
     DEFPUSHBUTTON   "Close", IDCANCEL, 452, 246, 61, 16
 END
@@ -211,24 +212,25 @@ STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICK
 CAPTION "Plugin Catalog"
 FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    LTEXT           "Catalog URL:", IDC_STATIC, 7, 10, 68, 8
+    LTEXT           "&Catalog URL:", IDC_STATIC, 7, 10, 68, 8
     EDITTEXT        IDC_EDIT_CATALOG_FETCH_URL, 80, 8, 390, 14, ES_AUTOHSCROLL
-    PUSHBUTTON      "Fetch", IDC_BTN_FETCH_CATALOG, 475, 8, 78, 14
+    PUSHBUTTON      "&Fetch", IDC_BTN_FETCH_CATALOG, 475, 8, 78, 14
 
     CONTROL         "", IDC_LIST_CATALOG, "SysListView32", LVS_REPORT | LVS_SINGLESEL | WS_BORDER | WS_TABSTOP, 7, 28, 546, 246
 
     LTEXT           "Ready.", IDC_STATIC_CATALOG_STATUS, 7, 282, 400, 14, SS_LEFT | SS_SUNKEN | WS_BORDER
-    PUSHBUTTON      "Install Selected", IDC_BTN_INSTALL_SELECTED, 411, 280, 68, 16
+    PUSHBUTTON      "&Install Selected", IDC_BTN_INSTALL_SELECTED, 411, 280, 68, 16
     DEFPUSHBUTTON   "Close", IDCANCEL, 483, 280, 63, 16
 END
 
-IDD_ABOUTBOX DIALOGEX 0, 0, 250, 70
+IDD_ABOUTBOX DIALOGEX 0, 0, 250, 160
 STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "About Vol3tron"
 FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    LTEXT           "Vol3tron", IDC_STATIC, 14, 10, 220, 10
-    LTEXT           "An unofficial GUI front-end for the Volatility 3 memory forensics framework.", IDC_STATIC, 14, 24, 226, 18
-    LTEXT           "Not affiliated with or endorsed by the Volatility Foundation.", IDC_STATIC, 14, 42, 226, 10
-    DEFPUSHBUTTON   "OK", IDOK, 193, 49, 45, 14, WS_GROUP
+    CONTROL         "", IDC_STATIC_LOGO, "Static", SS_NOTIFY | WS_VISIBLE, 45, 10, 160, 109
+    LTEXT           "Vol3tron", IDC_STATIC, 14, 100, 220, 10
+    LTEXT           "An unofficial GUI front-end for the Volatility 3 memory forensics framework.", IDC_STATIC, 14, 114, 226, 18
+    LTEXT           "Not affiliated with or endorsed by the Volatility Foundation.", IDC_STATIC, 14, 132, 226, 10
+    DEFPUSHBUTTON   "OK", IDOK, 193, 139, 45, 14, WS_GROUP
 END

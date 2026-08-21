@@ -9,6 +9,7 @@
 
 // Bitmaps
 #define IDB_BANNER                      130
+#define IDB_LOGO                        131
 
 // Dialogs
 #define IDD_VOL3TRON_DIALOG            102
@@ -80,6 +81,9 @@
 #define IDC_EDIT_CATALOG_FETCH_URL      1253
 #define IDC_BTN_FETCH_CATALOG           1254
 
+// About dialog controls
+#define IDC_STATIC_LOGO                 1300
+
 // Commands
 #define ID_FILE_OPENIMAGE              32771
 #define ID_FILE_EXPORTCSV              32772
@@ -98,9 +102,9 @@
 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE       207
+#define _APS_NEXT_RESOURCE_VALUE       208
 #define _APS_NEXT_COMMAND_VALUE        32785
-#define _APS_NEXT_CONTROL_VALUE        1258
+#define _APS_NEXT_CONTROL_VALUE        1301
 #define _APS_NEXT_SYMED_VALUE          110
 #endif
 #endif

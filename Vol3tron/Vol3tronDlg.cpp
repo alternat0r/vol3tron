@@ -1,6 +1,7 @@
 #include "pch.h"
 #include <atlconv.h>
 #include <algorithm>
+#include <cstdlib>
 #include <shellapi.h>
 #include <uxtheme.h>
 #include "Vol3tron.h"
@@ -13,6 +14,7 @@
 #include "ResultListCtrl.h"
 #include "Version.h"
 #include "SystemInfoUtil.h"
+#include "LogoCtrl.h"
 #pragma comment(lib, "shell32.lib")
 #pragma comment(lib, "uxtheme.lib")
 
@@ -28,6 +30,25 @@ namespace
 	const int kPythonCheckRunId = -1;
 	const int kVolatilityCheckRunId = -2;
 	const int kPipInstallRunId = -3;
+
+	// How long the status label leaves a real message alone before idle tips
+	// start cycling through it, and how fast the marquee scrolls once it does.
+	const DWORD kIdleTipDelayMs = 8000;
+	const DWORD kIdleTipTickMs = 200;
+	const UINT_PTR kIdleTipTimerId = 1;
+
+	const TCHAR* const kIdleTips[] = {
+		_T("Tip: Right-click any result row to copy it, or (for a PID column) dump that process's memory."),
+		_T("Tip: Ctrl+C copies the selected result row to the clipboard, tab-separated."),
+		_T("Tip: The Filter box live-searches across every column in the current tab."),
+		_T("Tip: Double-click a History entry to jump back to that run's tab, if it's still open."),
+		_T("Tip: Extra args are passed through as typed - quote values with spaces, e.g. --pid \"1234\"."),
+		_T("Tip: File > Export Current/All Tabs writes to CSV, plain text, or PDF."),
+		_T("Tip: Tools > Manage Plugins lets you import a local .py plugin or browse a catalog."),
+		_T("Tip: You can drag this window from anywhere on the banner, not just the title bar."),
+		_T("Tip: Alt+ a letter jumps straight to that field or button - underlines show which one."),
+		_T("Tip: Loading an image can auto-run windows.info.Info as a sanity check - toggle in Settings."),
+	};
 }
 
 namespace
@@ -109,13 +130,20 @@ namespace
 	}
 }
 
-// A plain about box: static text only, so the default CDialogEx handling
-// (OK button, no custom data exchange) is sufficient.
 class CAboutDlg : public CDialogEx
 {
 public:
 	CAboutDlg() : CDialogEx(IDD_ABOUTBOX) {}
 	enum { IDD = IDD_ABOUTBOX };
+
+protected:
+	virtual void DoDataExchange(CDataExchange* pDX) override
+	{
+		CDialogEx::DoDataExchange(pDX);
+		DDX_Control(pDX, IDC_STATIC_LOGO, m_logo);
+	}
+
+	CLogoCtrl m_logo;
 };
 
 CVol3tronDlg::CVol3tronDlg(CWnd* pParent /*=nullptr*/)
@@ -138,6 +166,7 @@ void CVol3tronDlg::DoDataExchange(CDataExchange* pDX)
 	DDX_Control(pDX, IDC_LIST_HISTORY, m_listHistory);
 	DDX_Control(pDX, IDC_PROGRESS_RUN, m_progressRun);
 	DDX_Control(pDX, IDC_STATIC_BANNER, m_banner);
+	DDX_Control(pDX, IDC_EDIT_IMAGE, m_editImage);
 }
 
 BEGIN_MESSAGE_MAP(CVol3tronDlg, CDialogEx)
@@ -147,6 +176,7 @@ BEGIN_MESSAGE_MAP(CVol3tronDlg, CDialogEx)
 	ON_WM_SIZE()
 	ON_WM_GETMINMAXINFO()
 	ON_WM_LBUTTONDOWN()
+	ON_WM_TIMER()
 	ON_BN_CLICKED(IDC_BTN_BROWSE, &CVol3tronDlg::OnBnClickedBtnBrowse)
 	ON_BN_CLICKED(IDC_BTN_RUN, &CVol3tronDlg::OnBnClickedBtnRun)
 	ON_BN_CLICKED(IDC_BTN_CANCEL, &CVol3tronDlg::OnBnClickedBtnCancel)
@@ -232,9 +262,11 @@ BOOL CVol3tronDlg::OnInitDialog()
 	// placeholder equivalent) - disappears the moment there's real content,
 	// same as an HTML input's placeholder attribute. bDrawFocused=TRUE keeps
 	// it showing while focused-but-empty (matching real placeholder
-	// behavior). Memory image doesn't get one: EM_SETCUEBANNER has no effect
-	// on ES_READONLY edit controls (a documented Win32 limitation), and that
-	// field is deliberately read-only (populated only via Browse).
+	// behavior). Memory image uses a custom-drawn overlay instead
+	// (CPlaceholderEditCtrl): EM_SETCUEBANNER never draws once ES_READONLY is
+	// set, confirmed by testing, and that field is deliberately read-only
+	// (populated only via Browse).
+	m_editImage.SetPlaceholderText(_T("Click Browse... to choose a memory image"));
 	GetDlgItem(IDC_EDIT_ARGS)->SendMessage(EM_SETCUEBANNER, (WPARAM)TRUE,
 		(LPARAM)_T("e.g. --pid 1234"));
 	GetDlgItem(IDC_EDIT_FILTER)->SendMessage(EM_SETCUEBANNER, (WPARAM)TRUE,
@@ -285,6 +317,9 @@ BOOL CVol3tronDlg::OnInitDialog()
 
 	UpdateRunButtonsState(false);
 	SetStatusText(_T("Ready. Choose a memory image and a plugin, then click Run."));
+
+	srand(GetTickCount());
+	SetTimer(kIdleTipTimerId, kIdleTipTickMs, nullptr);
 
 	StartEnvironmentChecks(true);
 
@@ -343,6 +378,8 @@ HCURSOR CVol3tronDlg::OnQueryDragIcon()
 
 void CVol3tronDlg::OnDestroy()
 {
+	KillTimer(kIdleTipTimerId);
+
 	if (m_activeRunId != 0)
 		CProcessRunner::Cancel(m_activeRunId);
 
@@ -582,7 +619,85 @@ void CVol3tronDlg::UpdateRunButtonsState(bool running)
 
 void CVol3tronDlg::SetStatusText(const CString& text)
 {
+	// The single choke point every "real" status message passes through -
+	// recording the tick here is what lets OnTimer/AdvanceIdleTip know a
+	// message just landed and give it a few seconds to actually be read
+	// before an idle tip is allowed to scroll over it.
+	m_lastStatusChangeTick = GetTickCount();
+	m_showingIdleTip = false;
 	SetDlgItemText(IDC_STATIC_STATUS, text);
+}
+
+void CVol3tronDlg::OnTimer(UINT_PTR nIDEvent)
+{
+	if (nIDEvent == kIdleTipTimerId)
+	{
+		bool idle = m_activeRunId == 0 && (GetTickCount() - m_lastStatusChangeTick) >= kIdleTipDelayMs;
+		if (idle)
+		{
+			if (!m_showingIdleTip)
+			{
+				PickNextIdleTip();
+				m_showingIdleTip = true;
+				m_tipScrollOffset = 0;
+			}
+			AdvanceIdleTip();
+		}
+	}
+
+	CDialogEx::OnTimer(nIDEvent);
+}
+
+void CVol3tronDlg::PickNextIdleTip()
+{
+	const int count = static_cast<int>(sizeof(kIdleTips) / sizeof(kIdleTips[0]));
+	int index = m_lastTipIndex;
+	if (count > 1)
+	{
+		while (index == m_lastTipIndex)
+			index = rand() % count;
+	}
+	else
+	{
+		index = 0;
+	}
+	m_lastTipIndex = index;
+	m_currentTip = kIdleTips[index];
+}
+
+void CVol3tronDlg::AdvanceIdleTip()
+{
+	CWnd* pStatus = GetDlgItem(IDC_STATIC_STATUS);
+	if (pStatus == nullptr)
+		return;
+
+	CRect rc;
+	pStatus->GetClientRect(&rc);
+	int visiblePx = AtLeast(0, rc.Width() - 8);
+
+	// A gap of spaces between repeats reads as a continuous ticker rather
+	// than the same line abruptly restarting.
+	CString loop = m_currentTip + _T("     ");
+	int loopLen = loop.GetLength();
+	CString doubled = loop + loop;
+
+	CClientDC dc(pStatus);
+	CFont* pOldFont = dc.SelectObject(pStatus->GetFont());
+
+	int start = m_tipScrollOffset % loopLen;
+	CString window;
+	for (int i = start; i < start + loopLen; ++i)
+	{
+		CString candidate = window + doubled[i];
+		if (dc.GetTextExtent(candidate).cx > visiblePx)
+			break;
+		window = candidate;
+	}
+
+	dc.SelectObject(pOldFont);
+
+	SetDlgItemText(IDC_STATIC_STATUS, window);
+	++m_tipScrollOffset;
 }
 
 void CVol3tronDlg::BrowseForImage()

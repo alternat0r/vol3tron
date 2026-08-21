@@ -5,6 +5,7 @@
 #include "PluginCatalog.h"
 #include "ProcessRunner.h"
 #include "BannerCtrl.h"
+#include "PlaceholderEditCtrl.h"
 #include <vector>
 #include <memory>
 
@@ -37,6 +38,7 @@ protected:
 	afx_msg void OnSize(UINT nType, int cx, int cy);
 	afx_msg void OnGetMinMaxInfo(MINMAXINFO* lpMMI);
 	afx_msg void OnLButtonDown(UINT nFlags, CPoint point);
+	afx_msg void OnTimer(UINT_PTR nIDEvent);
 
 	afx_msg void OnBnClickedBtnBrowse();
 	afx_msg void OnBnClickedBtnRun();
@@ -96,6 +98,7 @@ private:
 	CListCtrl m_listHistory;
 	CProgressCtrl m_progressRun;
 	CBannerCtrl m_banner;
+	CPlaceholderEditCtrl m_editImage;
 	CStatic m_welcomePanel;
 	CFont m_tabBoldFont;
 	CFont m_runButtonBoldFont;
@@ -146,6 +149,18 @@ private:
 	// from a normal plugin result.
 	bool m_pythonFound = false;
 	bool m_envCheckSilent = true;
+
+	// Idle tips: a rotating one-liner scrolled marquee-style through the
+	// status label whenever nothing more important has been shown there for
+	// a while (see SetStatusText/OnTimer) - fills the same "dead" moment the
+	// welcome panel addresses for the results area, just for the status bar.
+	DWORD m_lastStatusChangeTick = 0;
+	bool m_showingIdleTip = false;
+	int m_lastTipIndex = -1;
+	CString m_currentTip;
+	int m_tipScrollOffset = 0;
+	void PickNextIdleTip();
+	void AdvanceIdleTip();
 
 	std::vector<std::unique_ptr<ResultTab>> m_tabs;
 
