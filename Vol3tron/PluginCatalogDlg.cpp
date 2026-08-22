@@ -152,6 +152,19 @@ void CPluginCatalogDlg::OnCatalogFetched(const CHttpDownloader::Result& result)
 
 	if (!result.success)
 	{
+		CString cached;
+		CString cachedErr;
+		if (PluginStore::LoadCatalogCache(cached) && ParseCatalog(cached, cachedErr))
+		{
+			PopulateList();
+			CString msg;
+			msg.Format(_T("Couldn't reach the network (%s). Showing the last cached catalog (%d plugin(s))."),
+				(LPCTSTR)(result.errorMessage.IsEmpty() ? CString(_T("unknown error")) : result.errorMessage),
+				static_cast<int>(m_catalogPlugins.size()));
+			SetStatus(msg);
+			return;
+		}
+
 		SetStatus(_T("Failed to fetch catalog: ") +
 			(result.errorMessage.IsEmpty() ? CString(_T("unknown error")) : result.errorMessage));
 		return;
@@ -167,6 +180,9 @@ void CPluginCatalogDlg::OnCatalogFetched(const CHttpDownloader::Result& result)
 		SetStatus(_T("Catalog fetch OK but failed to parse: ") + err);
 		return;
 	}
+
+	CString cacheErr;
+	PluginStore::SaveCatalogCache(text, cacheErr);
 
 	PopulateList();
 	CString msg;

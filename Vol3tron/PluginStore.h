@@ -35,6 +35,13 @@ namespace PluginStore
 	CString GetPluginFolder(const CString& id);
 	CString GetManifestPath();
 
+	// Local copy of the last successfully fetched plugin catalog, used as a
+	// fallback when a later fetch over the network fails.
+	CString GetCatalogCachePath();
+	bool SaveCatalogCache(const CString& json, CString& errorMsg);
+	// Returns false if there's no cache yet or it can't be read.
+	bool LoadCatalogCache(CString& outJson);
+
 	// A corrupt or missing manifest yields an empty list rather than an error;
 	// there's nothing a user can fix about a manifest they can't see.
 	std::vector<InstalledPlugin> LoadManifest();

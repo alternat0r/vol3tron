@@ -143,6 +143,22 @@ CString PluginStore::GetManifestPath()
 	return GetPluginsRootDir() + _T("\\installed.json");
 }
 
+CString PluginStore::GetCatalogCachePath()
+{
+	return GetPluginsRootDir() + _T("\\catalog_cache.json");
+}
+
+bool PluginStore::SaveCatalogCache(const CString& json, CString& errorMsg)
+{
+	EnsureDirectoryExists(GetPluginsRootDir());
+	return WriteUtf8File(GetCatalogCachePath(), json, errorMsg);
+}
+
+bool PluginStore::LoadCatalogCache(CString& outJson)
+{
+	return ReadUtf8File(GetCatalogCachePath(), outJson) && !outJson.IsEmpty();
+}
+
 std::vector<InstalledPlugin> PluginStore::LoadManifest()
 {
 	std::vector<InstalledPlugin> result;
