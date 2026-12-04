@@ -6,3 +6,6 @@ obj/
 *.sdf
 *.opensdf
 *.suo
+notes.txt
+push.bat
+release.bat
