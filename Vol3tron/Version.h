@@ -4,7 +4,7 @@
 // VERSIONINFO resource (Vol3tron.rc) and by the app itself (the welcome
 // panel shown when no result tabs are open) - so the two can't drift apart.
 #define VER_MAJOR 1
-#define VER_MINOR 5
+#define VER_MINOR 6
 #define VER_PATCH 0
 #define VER_BUILD 0
 
